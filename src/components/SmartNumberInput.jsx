@@ -4,6 +4,7 @@ import { Input } from './ui/input';
 import { Check, AlertCircle, Info } from 'lucide-react';
 
 export const SmartNumberInput = ({ 
+  id,
   value, 
   onChange, 
   label, 
@@ -84,6 +85,7 @@ export const SmartNumberInput = ({
     <div className={`space-y-2 ${className}`}>
       <div className="relative">
         <Input
+          id={id}
           type="text"
           value={focused ? localValue : formatNumber(value) || ''}
           onChange={handleChange}

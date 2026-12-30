@@ -56,17 +56,17 @@ export const tooltipContent = {
   'minimum': {
     title: 'Minimum PTU',
     content: 'The smallest number of PTUs you can purchase for a model. Ensures efficient capacity allocation.',
-    example: 'Example: GPT-4o requires minimum 15 PTUs globally'
+    example: 'Example: GPT-6 Sol requires at least 15 PTUs for Global deployments'
   },
   'input-output-ratio': {
     title: 'Input/Output Ratio',
     content: 'The proportion of input tokens to total tokens consumed. Used to estimate token split when only TPM is available. Input and output tokens have different pricing.',
-    example: 'Example: 0.7 = 70% input tokens ($0.15/1M), 30% output tokens ($0.60/1M)'
+    example: 'Example: 0.7 = 70% input tokens, 30% output tokens'
   },
   'cache-rate': {
     title: 'Prompt Cache Hit Rate',
-    content: 'The fraction of input tokens served from Azure OpenAI prompt cache. Cached tokens consume fewer PTU resources and cost less in PAYG. The official formula discounts input tokens by this rate when computing PTU requirements.',
-    example: 'Example: 0.5 = 50% of input tokens are cached, reducing effective input TPM by half for PTU sizing'
+    content: 'The fraction of input tokens served from Azure OpenAI prompt cache. Cached tokens cost less in PAYGO and consume little or no PTU capacity: none up to GPT-5.6, 0.1 of an input token on GPT-6, and 0.05 from GPT-6.1 on.',
+    example: 'Example: 0.5 = 50% of input tokens are cached. On GPT-5.6 the input side of PTU sizing drops by half'
   }
 };
 

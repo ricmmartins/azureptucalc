@@ -1,113 +1,16 @@
 // Enhanced Azure OpenAI Pricing Service
 // Fetches live pricing from Azure Retail Prices API via Vercel serverless proxy
-// Falls back to hardcoded official pricing when the API is unavailable
+// Falls back to published pricing when the API is unavailable
 import { getTokenPricing } from './official_token_pricing.js';
+
+// PTU hourly rates are the same for every model.
+const PTU_HOURLY = { global: 1.00, dataZone: 1.10, regional: 2.00 };
 
 class AzureOpenAIPricingService {
   constructor() {
     this.cache = new Map();
     this.cacheExpiry = 3 * 60 * 60 * 1000; // 3 hours
-    this.fallbackPricing = this.loadFallbackPricing();
     this.apiAvailable = null;
-  }
-
-  // Load fallback pricing data
-  loadFallbackPricing() {
-    return {
-      // GPT-5 series
-      'gpt-5.5': {
-        paygo: { input: 5.00, output: 30.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.4': {
-        paygo: { input: 2.50, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.4-mini': {
-        paygo: { input: 0.75, output: 4.50 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.3-codex': {
-        paygo: { input: 2.50, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.2': {
-        paygo: { input: 1.75, output: 14.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.2-codex': {
-        paygo: { input: 2.50, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.1': {
-        paygo: { input: 1.25, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5.1-codex': {
-        paygo: { input: 2.50, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5': {
-        paygo: { input: 1.25, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-5-mini': {
-        paygo: { input: 0.25, output: 2.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      // GPT-4.1 series
-      'gpt-4.1': {
-        paygo: { input: 2.00, output: 8.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-4.1-mini': {
-        paygo: { input: 0.40, output: 1.60 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-4.1-nano': {
-        paygo: { input: 0.10, output: 0.40 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      // GPT-4o series
-      'gpt-4o': {
-        paygo: { input: 2.50, output: 10.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'gpt-4o-mini': {
-        paygo: { input: 0.15, output: 0.60 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      // Reasoning models
-      'o3': {
-        paygo: { input: 2.00, output: 8.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'o4-mini': {
-        paygo: { input: 1.10, output: 4.40 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'o3-mini': {
-        paygo: { input: 1.10, output: 4.40 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'o1': {
-        paygo: { input: 15.00, output: 60.00 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      // Embedding models
-      'text-embedding-ada-002': {
-        paygo: { input: 0.10, output: 0 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'text-embedding-3-large': {
-        paygo: { input: 0.13, output: 0 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      },
-      'text-embedding-3-small': {
-        paygo: { input: 0.02, output: 0 },
-        ptu: { global: 1.00, dataZone: 1.10, regional: 2.00 }
-      }
-    };
   }
 
   // Main entry point: get pricing for a model/region/deployment
@@ -186,9 +89,6 @@ class AzureOpenAIPricingService {
         return null;
       }
 
-      // Merge API data with fallback for any missing fields
-      const fallback = this.fallbackPricing[model] || {};
-
       return {
         model,
         region,
@@ -200,9 +100,9 @@ class AzureOpenAIPricingService {
           context: data.paygo?.context
         },
         ptu: {
-          global: data.ptu?.global || fallback.ptu?.global || 1.00,
-          dataZone: data.ptu?.dataZone || fallback.ptu?.dataZone || 1.10,
-          regional: data.ptu?.regional || fallback.ptu?.regional || 2.00,
+          global: data.ptu?.global || PTU_HOURLY.global,
+          dataZone: data.ptu?.dataZone || PTU_HOURLY.dataZone,
+          regional: data.ptu?.regional || PTU_HOURLY.regional,
           reservations: data.ptu?.reservations || null
         },
         source: 'live',
@@ -231,12 +131,11 @@ class AzureOpenAIPricingService {
       regional: { monthly: 286, yearly: 2916 }
     };
 
-    const fallback = this.fallbackPricing[model];
     return {
       model,
       deployment: deploymentType,
       paygo: getTokenPricing(model, deploymentType),
-      ptu: { global: 1.00, dataZone: 1.10, regional: 2.00, ...fallback?.ptu, reservations },
+      ptu: { ...PTU_HOURLY, reservations },
       source: 'fallback',
       timestamp: new Date().toISOString()
     };

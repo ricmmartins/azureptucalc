@@ -17,11 +17,15 @@ import AzureOpenAIPricingService from "./enhanced_pricing_service.js";
 import enhancedModelConfig from "./enhanced_model_config.json";
 import correctedPricingData from './corrected_pricing_data.json';
 import { calculateOfficialPTUPricing, OFFICIAL_PTU_PRICING, resolveLivePTUPricing } from "./officialPTUPricing.js";
-import { getTokenPricing, resolveTokenPricing, hasTokenPricing } from "./official_token_pricing.js";
+import { getTokenPricing, resolveTokenPricing, hasTokenPricing, getCachedInputRatio } from "./official_token_pricing.js";
 import { getPriorityPricing, calculateMixedTokenCost } from './priorityPricing.js';
 import { getProcessingRecommendation, getPaygoLabel, PROCESSING_ASSUMPTION, PRIORITY_CAVEAT, SPILLOVER_ASSUMPTION } from './processingRecommendation.js';
 import { buildPtuSizingKql } from './ptuSizingKql.js';
-import { REGION_MODEL_AVAILABILITY, getRegionsByZone, isGovernmentRegion, getGovernmentAvailableModels } from "./regionModelAvailability.js";
+import {
+  REGION_MODEL_AVAILABILITY, AVAILABILITY_SOURCE, AVAILABILITY_REVIEWED_AT,
+  getRegionsByZone, isGovernmentRegion, getProvisionedDeployments, getRegionsForDeployment
+} from "./regionModelAvailability.js";
+import { normalizeTPM, splitWeightedTPM, toDeployablePTU } from './ptuSizing.js';
 import ExternalPricingService from './ExternalPricingService.js';
 import ExportService from './ExportService.js';
 
@@ -49,6 +53,10 @@ import SpilloverComparison from './components/SpilloverComparison';
 import RetryCalculator from './components/RetryCalculator';
 import RightSizeWizard from './components/RightSizeWizard';
 
+const DEFAULT_MODEL = 'gpt-6-sol';
+const DEFAULT_REGION = 'eastus';
+const DEPLOYMENT_LABELS = { global: 'Global', dataZone: 'Data Zone', regional: 'Regional' };
+
 function App() {
   // Enhanced features state
   // console.log('🎯 App loading'); // Debug only
@@ -71,8 +79,8 @@ function App() {
   });
   
   // State management
-  const [selectedRegion, setSelectedRegion] = useState('eastus');
-  const [selectedModel, setSelectedModel] = useState('gpt-4o-mini');
+  const [selectedRegion, setSelectedRegion] = useState(DEFAULT_REGION);
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [selectedDeployment, setSelectedDeployment] = useState('global');
   const [useCustomPricing, setUseCustomPricing] = useState(false);
   const [isGovernmentRegionSelected, setIsGovernmentRegionSelected] = useState(false);
@@ -275,13 +283,13 @@ function App() {
     return modelConfig?.output_weight || 1;
   };
 
-  // Helper: compute normalized TPM (input-token-equivalent) using output weighting
-  // Azure PTU utilization counts output tokens at a model-specific multiple of input tokens
-  // Cache hits reduce effective input tokens: normalizedTPM = (inputTPM × (1 - cacheRate)) + (outputWeight × outputTPM)
-  const normalizeTPM = (inputTPM, outputTPM, outputWeight) => {
-    const cacheRate = formData.cacheRate || 0;
-    return (inputTPM * (1 - cacheRate)) + (outputWeight * outputTPM);
-  };
+  // Input-token equivalents, with the model's output weight and cached-token weight
+  const toNormalizedTPM = (inputTPM, outputTPM) => normalizeTPM({
+    inputTPM, outputTPM,
+    outputWeight: getModelOutputWeight(),
+    cacheRate: formData.cacheRate || 0,
+    cachedInputWeight: enhancedModelConfig.models[selectedModel]?.cached_input_weight ?? 0
+  });
 
   // Helper: resolve effective input/output TPM from available data sources
   const resolveInputOutputTPM = () => {
@@ -290,10 +298,9 @@ function App() {
       return { inputTPM: formData.avgInputTPM, outputTPM: formData.avgOutputTPM, source: 'separate_tpm' };
     }
     if (formData.avgTPM > 0) {
-      // Combined TPM — split using ratio (legacy fallback)
+      // Combined AvgTPM from KQL already carries the output weight: undo it, then split by ratio
       return {
-        inputTPM: formData.avgTPM * formData.inputOutputRatio,
-        outputTPM: formData.avgTPM * (1 - formData.inputOutputRatio),
+        ...splitWeightedTPM(formData.avgTPM, formData.inputOutputRatio, getModelOutputWeight()),
         source: 'combined_tpm_ratio'
       };
     }
@@ -337,8 +344,8 @@ function App() {
     }
     
     // Check increment alignment
-    if (ptuValue % increment !== 0) {
-      const rounded = Math.ceil(ptuValue / increment) * increment;
+    const rounded = toDeployablePTU(ptuValue, deployment);
+    if (ptuValue > minPTU && ptuValue !== rounded) {
       warnings.push(`Must be in increments of ${increment}. Suggested: ${rounded} PTUs`);
     }
     
@@ -435,7 +442,6 @@ function App() {
 
   // Keyboard shortcuts (Enhancement #2)
   // Use refs to avoid stale closures without re-registering on every render
-  const refreshPricingDataRef = React.useRef(null);
   const handleExportCSVRef = React.useRef(null);
 
   useEffect(() => {
@@ -446,11 +452,6 @@ function App() {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         // Calculation runs automatically via useEffect
-      }
-      // Ctrl/Cmd + R: Refresh pricing data
-      if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
-        e.preventDefault();
-        refreshPricingDataRef.current?.();
       }
       // Ctrl/Cmd + E: Export results
       if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
@@ -490,8 +491,9 @@ function App() {
         // Only load if data is less than 24 hours old
         if (Date.now() - data.timestamp < 24 * 60 * 60 * 1000) {
           setFormData(data.formData || formData);
-          setSelectedModel(data.selectedModel || selectedModel);
-          setSelectedRegion(data.selectedRegion || selectedRegion);
+          // A saved model or region may have been retired from the catalog since
+          if (ptuModels.ptu_supported_models[data.selectedModel]) setSelectedModel(data.selectedModel);
+          if (REGION_MODEL_AVAILABILITY[data.selectedRegion]) setSelectedRegion(data.selectedRegion);
           setSelectedDeployment(data.selectedDeployment || selectedDeployment);
           setCalculatorMode(data.calculatorMode || calculatorMode);
         }
@@ -540,7 +542,7 @@ function App() {
   // Test Azure API connection
   const testAzureAPI = async () => {
     try {
-      const testResult = await azurePricingService.getPricing('gpt-4o', 'eastus2', 'global');
+      const testResult = await azurePricingService.getPricing(DEFAULT_MODEL, 'eastus2', 'global');
       
       const isDevelopment = testResult?.source === 'live-simulated';
       const isLive = testResult?.source === 'live';
@@ -600,7 +602,7 @@ Check browser console for detailed error information.`);
       setPricingStatus(prev => ({
         ...prev,
         isLoading: false,
-        usingLiveData: livePricing && (livePricing.source === 'live' || livePricing.source === 'fallback'),
+        usingLiveData: livePricing?.source === 'live',
         pricingSource: livePricing?.source || 'unknown',
         lastRefreshed: new Date().toLocaleString(),
         dataExpiry: livePricing && livePricing.timestamp 
@@ -638,11 +640,7 @@ Check browser console for detailed error information.`);
     // Calculate raw PTU requirement based on throughput
     const rawPTU = avgTPM > 0 ? Math.ceil(avgTPM / throughput) : 0;
     
-    // Apply minimum requirement
-    const afterMinimum = Math.max(rawPTU, minPTU);
-    
-    // Round up to nearest increment
-    const finalPTU = Math.ceil(afterMinimum / increment) * increment;
+    const finalPTU = toDeployablePTU(rawPTU, deployment);
     
     return {
       calculatedPTU: rawPTU,
@@ -850,21 +848,28 @@ Check browser console for detailed error information.`);
     // Use setTimeout to allow UI to update with loading state
     const calculateAsync = setTimeout(() => {
       try {
-        // FIXED: Dynamic burst pattern analysis
-        const burstRatio = formData.p99TPM && formData.avgTPM ? formData.p99TPM / formData.avgTPM : 1;
-        const peakRatio = formData.maxTPM && formData.avgTPM ? formData.maxTPM / formData.avgTPM : 1;
-        const ptuVariance = formData.p99PTU && formData.avgPTU ? Math.abs(formData.p99PTU - formData.avgPTU) : 0;
+                const ptuVariance = formData.p99PTU && formData.avgPTU ? Math.abs(formData.p99PTU - formData.avgPTU) : 0;
     
     // FIXED: PTU calculation logic with output token weighting
     // Resolve input/output TPM and apply model-specific output weight
     const outputWeight = getModelOutputWeight();
     const { inputTPM: effectiveInputTPM, outputTPM: effectiveOutputTPM, source: tpmSource } = resolveInputOutputTPM();
     const rawAvgTPM = effectiveInputTPM + effectiveOutputTPM;
-    const normalizedAvgTPM = normalizeTPM(effectiveInputTPM, effectiveOutputTPM, outputWeight);
+    const normalizedAvgTPM = toNormalizedTPM(effectiveInputTPM, effectiveOutputTPM);
+    const weightedAvgTPM = effectiveInputTPM + outputWeight * effectiveOutputTPM;
 
-    // Use normalized (output-weighted) TPM for PTU sizing
-    const enhancedPTUData = calculateEnhancedPTU(normalizedAvgTPM, selectedModel, selectedDeployment);
+    // P99 TPM from KQL is output-weighted: recover raw tokens with the same input/output mix
+    const sizingInputFraction = rawAvgTPM > 0 ? effectiveInputTPM / rawAvgTPM : formData.inputOutputRatio;
+    const p99Raw = splitWeightedTPM(formData.p99TPM || 0, sizingInputFraction, outputWeight);
+    const normalizedP99TPM = Math.max(normalizedAvgTPM, toNormalizedTPM(p99Raw.inputTPM, p99Raw.outputTPM));
+
+    // Same rule as RecommendedPTU in the KQL query: size for the higher of average and P99
+    const averagePTUData = calculateEnhancedPTU(normalizedAvgTPM, selectedModel, selectedDeployment);
+    const enhancedPTUData = calculateEnhancedPTU(normalizedP99TPM, selectedModel, selectedDeployment);
     
+    const burstRatio = formData.p99TPM && weightedAvgTPM > 0 ? formData.p99TPM / weightedAvgTPM : 1;
+    const peakRatio = formData.maxTPM && weightedAvgTPM > 0 ? formData.maxTPM / weightedAvgTPM : 1;
+
     // Task 4: Determine which PTU value to use (priority order)
     let manualPTU = 0;
     let manualPTUSource = '';
@@ -884,12 +889,11 @@ Check browser console for detailed error information.`);
     }
     
     // Apply minimum and increment validation to manual PTU if provided
+    const deploymentLimits = { min_ptu: enhancedPTUData.minPTU, increment: enhancedPTUData.increment };
     let finalPTU, finalCalculatedPTU;
     if (manualPTU > 0) {
-      const minPTU = enhancedPTUData.minPTU;
-      const increment = enhancedPTUData.increment;
       finalCalculatedPTU = manualPTU;
-      finalPTU = Math.max(Math.ceil(manualPTU / increment) * increment, minPTU);
+      finalPTU = toDeployablePTU(manualPTU, deploymentLimits);
     } else {
       finalCalculatedPTU = enhancedPTUData.calculatedPTU;
       finalPTU = enhancedPTUData.ptuNeeded;
@@ -912,7 +916,11 @@ Check browser console for detailed error information.`);
     const hasMonthlyTokens = formData.inputTokensMonthly > 0 || formData.outputTokensMonthly > 0;
     const inputMillions = (hasMonthlyTokens ? formData.inputTokensMonthly : effectiveInputTPM * formData.monthlyMinutes) / 1000000;
     const outputMillions = (hasMonthlyTokens ? formData.outputTokensMonthly : effectiveOutputTPM * formData.monthlyMinutes) / 1000000;
-    const tokenCostInputs = { inputMillions, outputMillions, standardPricing: currentPricing.tokenPricing, priorityPricing };
+    const cachedInputRatio = getCachedInputRatio(selectedModel, selectedDeployment) ?? getCachedInputRatio(selectedModel) ?? 1;
+    const tokenCostInputs = {
+      inputMillions, outputMillions, standardPricing: currentPricing.tokenPricing, priorityPricing,
+      cacheRate: formData.cacheRate || 0, cachedInputRatio
+    };
     const paygoBreakdown = calculateMixedTokenCost({ ...tokenCostInputs, priorityShare: processingInputs.priorityShare });
     const standardBreakdown = calculateMixedTokenCost({ ...tokenCostInputs, priorityShare: 0 });
     const priorityBreakdown = calculateMixedTokenCost({ ...tokenCostInputs, priorityShare: 100 });
@@ -938,7 +946,8 @@ Check browser console for detailed error information.`);
     
     // FIXED: Dynamic utilization calculation
     // Utilization: normalized TPM vs provisioned capacity (in input-token-equivalent units)
-    const utilizationRate = normalizedAvgTPM > 0 && ptuNeeded > 0 ? Math.min(1.0, normalizedAvgTPM / (ptuNeeded * enhancedPTUData.throughput)) : 0;
+    const averageLoad = normalizedAvgTPM > 0 && ptuNeeded > 0 ? normalizedAvgTPM / (ptuNeeded * enhancedPTUData.throughput) : 0;
+    const utilizationRate = Math.min(1.0, averageLoad);
     
     // Task 6: Break-even analysis calculations
     const breakEvenAnalysis = (() => {
@@ -951,8 +960,9 @@ Check browser console for detailed error information.`);
       // Current PAYGO cost corresponds to current utilization rate.
       // Break-even utilization = (PTU cost / PAYGO cost) × current utilization
       const ptuFixedCost = monthlyPtuReservationCost;
-      const breakEvenUtilization = utilizationRate > 0
-        ? (ptuFixedCost / monthlyPaygoCost) * utilizationRate
+      // Uses the unclamped load: PTUs entered by hand can be smaller than the workload.
+      const breakEvenUtilization = averageLoad > 0
+        ? (ptuFixedCost / monthlyPaygoCost) * averageLoad
         : 0;
       
       // PTU is cheaper when break-even utilization < current utilization
@@ -983,20 +993,17 @@ Check browser console for detailed error information.`);
     const monthlySavings = monthlyPaygoCost - yearlyReservationMonthly;
     
     // Spillover model calculations — use normalized TPM for overflow comparison
-    const hybridBasePTU = Math.max(enhancedPTUData.minPTU, Math.ceil(
-      (formData.basePTUs || formData.avgPTU || ptuNeeded) / enhancedPTUData.increment
-    ) * enhancedPTUData.increment);
-    // Normalize p99TPM for spillover overflow comparison
-    const p99InputTPM = (formData.p99TPM || rawAvgTPM) * inputFraction;
-    const p99OutputTPM = (formData.p99TPM || rawAvgTPM) * (1 - inputFraction);
-    const normalizedP99TPM = normalizeTPM(p99InputTPM, p99OutputTPM, outputWeight);
+    // Without an explicit base, reserve for the average and let the P99 excess spill over
+    const hybridBasePTU = toDeployablePTU(
+      formData.basePTUs || formData.avgPTU || (manualPTU > 0 && normalizedAvgTPM === 0 ? ptuNeeded : averagePTUData.ptuNeeded),
+      deploymentLimits
+    );
     const hybridOverflowTPM = Math.max(0, normalizedP99TPM - (hybridBasePTU * currentPricing.tokensPerPTUPerMinute));
-    // Convert normalized overflow back to raw tokens for PAYGO cost
-    // Reverse of normalization: rawTPM = normalizedTPM / [inputRatio×(1-cacheRate) + outputWeight×(1-inputRatio)]
-    const cacheRate = formData.cacheRate || 0;
-    const denormFactor = (inputFraction * (1 - cacheRate)) + (outputWeight * (1 - inputFraction));
-    const overflowRawTPM = denormFactor > 0 ? hybridOverflowTPM / denormFactor : hybridOverflowTPM;
-    const hybridOverflowTokensMonthly = (overflowRawTPM * formData.monthlyMinutes) / 1000000;
+    // Back to raw tokens for PAYGO pricing, never more than the traffic that exists
+    const normalizedPerRawToken = toNormalizedTPM(inputFraction, 1 - inputFraction);
+    const overflowRawTPM = normalizedPerRawToken > 0 ? hybridOverflowTPM / normalizedPerRawToken : 0;
+    const estimatedOverflowTokens = (overflowRawTPM * formData.monthlyMinutes) / 1000000;
+    const hybridOverflowTokensMonthly = monthlyTokens > 0 ? Math.min(estimatedOverflowTokens, monthlyTokens) : estimatedOverflowTokens;
     const spilloverBreakdown = calculateMixedTokenCost({
       ...tokenCostInputs,
       inputMillions: hybridOverflowTokensMonthly * inputFraction,
@@ -1108,7 +1115,9 @@ Check browser console for detailed error information.`);
       // Output token weighting metadata
       outputWeight,
       rawAvgTPM,
+      weightedAvgTPM,
       normalizedAvgTPM,
+      normalizedP99TPM,
       effectiveInputTPM,
       effectiveOutputTPM,
       tpmSource
@@ -1245,7 +1254,6 @@ Check browser console for detailed error information.`);
   };
 
   // Sync refs for keyboard shortcuts (refs declared earlier, functions defined above)
-  React.useEffect(() => { refreshPricingDataRef.current = refreshPricingData; });
   React.useEffect(() => { handleExportCSVRef.current = handleExportCSV; });
 
   const handleExportJSON = () => {
@@ -1310,90 +1318,31 @@ Check browser console for detailed error information.`);
       setPricingStatus(prev => ({
         ...prev,
         isLoading: false,
-        usingLiveData: true,
         lastRefreshed: new Date().toLocaleString()
       }));
     }, 1500);
   };
 
-  // Get available models
-  const getAvailableModels = () => {
-    try {
-      if (!ptuModels || !ptuModels.ptu_supported_models) {
-        
-        return [
-          { id: 'gpt-4o', name: 'GPT-4o', minPTU: 15 },
-          { id: 'gpt-4o-mini', name: 'GPT-4o Mini', minPTU: 15 },
-          { id: 'gpt-4.1', name: 'GPT-4.1', minPTU: 25 }
-        ];
-      }
-      
-      let availableModels = Object.entries(ptuModels.ptu_supported_models).map(([id, model]) => {
-        // Use deployment-specific min_ptu from enhanced_model_config when available
-        const enhancedConfig = enhancedModelConfig.models?.[id];
-        const deploymentMinPtu = enhancedConfig?.deployments?.[selectedDeployment]?.min_ptu;
-        return {
-          id,
-          name: model.name,
-          minPTU: deploymentMinPtu || model.min_ptu
-        };
-      });
+  // Models offered in the selector. Commercial regions list every model and flag the
+  // combinations Microsoft doesn't list; Government regions show only what they have.
+  const getAvailableModels = () =>
+    Object.entries(ptuModels.ptu_supported_models)
+      .filter(([id]) => !isGovernmentRegion(selectedRegion) || getProvisionedDeployments(selectedRegion, id).length > 0)
+      .map(([id, model]) => ({ id, name: model.name }));
 
-      // Preserve newly supported models until the regional map is explicitly curated.
-      const regionInfo = REGION_MODEL_AVAILABILITY[selectedRegion];
-      if (regionInfo && regionInfo.available_models) {
-        const regionModelIds = Object.keys(regionInfo.available_models);
-        availableModels = availableModels.filter(model => {
-          const configuredRegions = ptuModels.ptu_supported_models[model.id]?.regions;
-          return regionModelIds.includes(model.id) || configuredRegions?.length === 0;
-        });
-      }
+  const listedDeployments = getProvisionedDeployments(selectedRegion, selectedModel);
+  const isListedForProvisioned = listedDeployments.includes(selectedDeployment);
+  const retirementDate = enhancedModelConfig.models[selectedModel]?.retirement_date;
 
-      return availableModels;
-    } catch (error) {
-      console.error('Error in getAvailableModels:', error);
-      return [
-        { id: 'gpt-4o', name: 'GPT-4o', minPTU: 15 },
-        { id: 'gpt-4o-mini', name: 'GPT-4o Mini', minPTU: 15 }
-      ];
-    }
+  const ZONE_LABELS = {
+    US: 'North America', EU: 'Europe', APAC: 'Asia Pacific', CA: 'Canada', LATAM: 'South America',
+    ME: 'Middle East', AF: 'Africa', USGov: 'US Government'
   };
-
-  // Enhanced: Get available regions organized by zone with region-specific model availability
-  const getAvailableRegions = () => {
-    try {
-      const regionsByZone = getRegionsByZone();
-      
-      return Object.entries(regionsByZone).map(([zoneName, regions]) => ({
-        zone: zoneName === 'US' ? 'North America' : 
-              zoneName === 'EU' ? 'Europe' : 
-              zoneName === 'APAC' ? 'Asia Pacific' : 
-              zoneName === 'CA' ? 'Canada' : 
-              zoneName === 'LATAM' ? 'South America' :
-              zoneName === 'ME' ? 'Middle East' : zoneName,
-        regions: regions.map(region => ({
-          id: region.code,
-          name: region.displayName,
-          modelCount: Object.keys(region.available_models).length,
-          capacity: region.available_models[selectedModel]?.capacity || region.available_models['gpt-4o']?.capacity || 'medium'
-        }))
-      }));
-    } catch (error) {
-      console.error('❌ Error loading regions:', error);
-      // Fallback to simplified list if regionModelAvailability fails
-      return [
-        {
-          zone: "All Regions",
-          regions: [
-            { id: 'eastus2', name: 'East US 2', modelCount: 8, capacity: 'high' },
-            { id: 'westus', name: 'West US', modelCount: 8, capacity: 'high' },
-            { id: 'westeurope', name: 'West Europe', modelCount: 6, capacity: 'medium' },
-            { id: 'southeastasia', name: 'Southeast Asia', modelCount: 6, capacity: 'medium' }
-          ]
-        }
-      ];
-    }
-  };
+  const getAvailableRegions = () =>
+    Object.entries(getRegionsByZone()).map(([zone, regions]) => ({
+      zone: ZONE_LABELS[zone] || zone,
+      regions: regions.map(region => ({ id: region.code, name: region.displayName }))
+    }));
 
   // KQL Query code - Dynamic based on selected model (with separate input/output TPM for output weighting)
   const kqlQuery = buildPtuSizingKql({
@@ -1613,7 +1562,7 @@ Check browser console for detailed error information.`);
                   </div>
                 </div>
               )}
-              {currentPricing.pricingSource === 'azure-api-live' && !currentPricing.pricingDiscrepancy?.hasDiscrepancy && (
+              {currentPricing.tokenPricing?.source === 'live' && currentPricing.pricingDiscrepancy?.hasDiscrepancy === false && (
                 <div className="flex items-center gap-2 p-2 rounded-md text-xs bg-green-50 border border-green-200">
                   <CheckCircle className="h-3 w-3 text-green-600" />
                   <span className="font-medium text-green-800">
@@ -1667,6 +1616,7 @@ Check browser console for detailed error information.`);
               <div className="mt-2 flex items-center gap-4 text-xs text-blue-800">
                 <span>Output Weight: <strong>{getModelOutputWeight()}×</strong></span>
                 <span>Input TPM per PTU: <strong>{getCurrentModelThroughput().toLocaleString()}</strong></span>
+                {retirementDate && <span data-testid="retirement-date">Scheduled retirement: <strong>{retirementDate}</strong></span>}
               </div>
             </div>
 
@@ -1760,10 +1710,11 @@ Check browser console for detailed error information.`);
               PTU capacity is measured in <em>input</em> tokens per minute. Output tokens consume more capacity, so they are weighted:
             </p>
             <p className="text-blue-900 font-mono mt-1 text-center">
-              Normalized TPM = Input Tokens + (Output Weight × Output Tokens)
+              Normalized TPM = Uncached Input + (Cached Weight × Cached Input) + (Output Weight × Output)
             </p>
             <p className="text-blue-700 mt-1">
               For example, with GPT-4.1 (weight 4×), producing 100 output tokens uses the same PTU capacity as 400 input tokens.
+              Cached input consumes no capacity up to GPT-5.6. On GPT-6 it consumes 0.1 of an input token, and 0.05 from GPT-6.1 on.
             </p>
           </div>
 
@@ -1775,15 +1726,17 @@ Check browser console for detailed error information.`);
                   <th className="border border-gray-300 px-2 py-1 text-left">Model</th>
                   <th className="border border-gray-300 px-2 py-1 text-right">Input TPM / PTU</th>
                   <th className="border border-gray-300 px-2 py-1 text-right">Output Weight</th>
+                  <th className="border border-gray-300 px-2 py-1 text-right">Cached Input Weight</th>
                   <th className="border border-gray-300 px-2 py-1 text-left">Source</th>
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(enhancedModelConfig.models).map(([id, m]) => (
+                {Object.entries(enhancedModelConfig.models).filter(([id]) => ptuModels.ptu_supported_models[id]).map(([id, m]) => (
                   <tr key={id} className={id === selectedModel ? 'bg-blue-50 font-semibold' : ''}>
                     <td className="border border-gray-300 px-2 py-1">{m.name || id}{id === selectedModel ? ' ✓' : ''}</td>
                     <td className="border border-gray-300 px-2 py-1 text-right">{m.throughput_per_ptu?.toLocaleString()}</td>
                     <td className="border border-gray-300 px-2 py-1 text-right">{m.output_weight}×</td>
+                    <td className="border border-gray-300 px-2 py-1 text-right">{m.cached_input_weight}×</td>
                     <td className="border border-gray-300 px-2 py-1 text-xs text-gray-500">{m.output_weight_source || 'MS Learn'}</td>
                   </tr>
                 ))}
@@ -1883,10 +1836,10 @@ Check browser console for detailed error information.`);
               <div className="bg-white p-4 rounded-lg border border-amber-200">
                 <h4 className="font-medium text-amber-800 mb-2">💡 How to Proceed:</h4>
                 <ol className="list-decimal list-inside space-y-1 text-sm text-amber-700">
-                  <li>Estimate your <strong>average tokens per minute</strong> based on your usage patterns</li>
-                  <li>For burst estimation, multiply by 2-5x (depending on your traffic spikes)</li>
-                  <li>Enter these values in the "Average TPM" and "P99 TPM" fields below</li>
-                  <li>Set "Recommended PTU" to the higher of the two calculated PTU values</li>
+                  <li>Estimate your <strong>average input and output tokens per minute</strong> separately</li>
+                  <li>Enter them in "Avg Input (Prompt) TPM" and "Avg Output (Completion) TPM" below. The calculator applies the output weight</li>
+                  <li>For bursts, compute input + ({getModelOutputWeight()} × output), multiply by 2-5x depending on your spikes, and enter it in "P99 TPM"</li>
+                  <li>Leave the PTU fields at 0: the calculator sizes for the higher of average and P99</li>
                   <li>Adjust "Monthly Active Minutes" based on your actual usage hours</li>
                 </ol>
               </div>
@@ -1933,9 +1886,9 @@ Check browser console for detailed error information.`);
                     <Shield className="h-5 w-5 text-green-600" />
                     <h3 className="font-medium">Data Zone Deployment</h3>
                   </div>
-                  <p className="text-sm text-gray-600">Geographic-based deployment (EU or US) for data residency.</p>
+                  <p className="text-sm text-gray-600">Geographic-based deployment (US, EU, or APAC) for data residency.</p>
                   <p className="text-sm text-gray-600 mt-1">Ideal for compliance requirements.</p>
-                  <p className="text-sm text-gray-600 mt-1">Data stays within EU or US boundaries for regulatory compliance.</p>
+                  <p className="text-sm text-gray-600 mt-1">Data is processed inside the selected zone for regulatory compliance.</p>
                 </CardContent>
               </Card>
               
@@ -1945,7 +1898,7 @@ Check browser console for detailed error information.`);
                     <MapPin className="h-5 w-5 text-orange-600" />
                     <h3 className="font-medium">Regional Deployment</h3>
                   </div>
-                  <p className="text-sm text-gray-600">Local region deployment (up to 27 regions) for lowest latency.</p>
+                  <p className="text-sm text-gray-600">Local region deployment, in the regions where the model is offered.</p>
                   <p className="text-sm text-gray-600 mt-1">Optimal for latency-sensitive applications.</p>
                   <p className="text-sm text-gray-600 mt-1">Processing occurs in a single region for fastest response times.</p>
                 </CardContent>
@@ -2044,6 +1997,26 @@ Check browser console for detailed error information.`);
                   </div>
                 </div>
 
+                {!isListedForProvisioned && (
+                  <Alert className="mb-4 border-amber-300 bg-amber-50" data-testid="availability-warning">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-amber-900">
+                      <p>
+                        Microsoft doesn't list {enhancedModelConfig.models[selectedModel]?.name || selectedModel} for {DEPLOYMENT_LABELS[selectedDeployment]} provisioned
+                        deployments in {REGION_MODEL_AVAILABILITY[selectedRegion]?.displayName || selectedRegion}.
+                        {listedDeployments.length > 0 && ` Listed here: ${listedDeployments.map(d => DEPLOYMENT_LABELS[d]).join(', ')}.`}
+                        {(() => {
+                          const regions = getRegionsForDeployment(selectedModel, selectedDeployment);
+                          return regions.length > 0
+                            ? ` ${DEPLOYMENT_LABELS[selectedDeployment]} is listed in: ${regions.join(', ')}.`
+                            : ` No region lists it for ${DEPLOYMENT_LABELS[selectedDeployment]} yet.`;
+                        })()}
+                        {' '}<a className="underline" href={AVAILABILITY_SOURCE} target="_blank" rel="noopener noreferrer">Region availability</a> (reviewed {AVAILABILITY_REVIEWED_AT}).
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
                 {/* Government Region Notice */}
                 {isGovernmentRegionSelected && (
                   <Alert className="border-blue-200 bg-blue-50 flex items-center gap-2">
@@ -2054,8 +2027,8 @@ Check browser console for detailed error information.`);
                         <Badge variant="secondary" className="bg-blue-100 text-blue-800">USGov Cloud</Badge>
                       </div>
                       <p className="text-blue-700 mt-1">
-                        You've selected a US Government region ({selectedRegion}). 
-                        Use "Custom Pricing" below if you have specific contract rates or enterprise agreements.
+                        You've selected a US Government region ({selectedRegion}).
+                        Unless marked Live, the prices shown here are commercial-cloud rates. Enter your Government rates in "Custom Pricing" below.
                       </p>
                       <div className="text-sm text-blue-600 mt-1">
                         <strong>Available Models:</strong> This region supports a limited set of models optimized for government workloads.
@@ -2069,7 +2042,7 @@ Check browser console for detailed error information.`);
                   <CardContent className="p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <h3 className="font-medium text-green-800">
-                        {(ptuModels.ptu_supported_models?.[selectedModel]?.name || 'Unknown Model').toString().toUpperCase()} - {useCustomPricing ? 'Custom Pricing' : paygoAvailable ? 'Published Pricing Available' : 'PAYGO Pricing Unavailable'}
+                        {(enhancedModelConfig.models[selectedModel]?.name || selectedModel).toUpperCase()} - {useCustomPricing ? 'Custom Pricing' : paygoAvailable ? 'Published Pricing Available' : 'PAYGO Pricing Unavailable'}
                       </h3>
                       <Badge variant="default" className={paygoAvailable ? "bg-green-600" : "bg-amber-600"}>
                         {useCustomPricing ? 'Custom' : !paygoAvailable ? 'Incomplete' : currentPricing.tokenPricing.source === 'live' ? 'Live' : 'Published'}
@@ -2090,12 +2063,13 @@ Check browser console for detailed error information.`);
                       </div>
                       {currentPricing.tokenPricing.context === 'short' && !useCustomPricing && (
                         <p className="text-sm mt-2">
-                          Short-context, standard PAYGO list prices (USD). Long context, cached input,
-                          cache writes, and Priority Processing are not included in these Standard rates.
+                          Short-context, standard PAYGO list prices (USD).
+                          {currentPricing.tokenPricing.cachedInput > 0 && ` Cached input: $${currentPricing.tokenPricing.cachedInput}/1M, applied through the Prompt Cache Hit Rate.`}
+                          {' '}Long context, cache writes, and Priority Processing are not included in these Standard rates.
                           The processing controls below apply Priority rates separately.
                           {' '}<a className="underline" href={currentPricing.tokenPricing.sourceUrl} target="_blank" rel="noopener noreferrer">Azure pricing source</a>
                           {currentPricing.tokenPricing.source === 'published'
-                            ? ` (reviewed ${currentPricing.tokenPricing.verifiedAt}).`
+                            ? ` (reviewed ${currentPricing.tokenPricing.verifiedAt} against the Azure Retail Prices API).`
                             : ' (current rates supplied by Azure Retail Prices API).'}
                         </p>
                       )}
@@ -2341,7 +2315,7 @@ Check browser console for detailed error information.`);
                     placeholder="0"
                   />
                 )}
-                <p className="text-sm text-gray-600 mt-1">AvgTPM from your KQL query results</p>
+                <p className="text-sm text-gray-600 mt-1">AvgTPM from your KQL query results (output-weighted)</p>
               </div>
               <div>
                 <Label htmlFor="p99TPM">
@@ -2367,7 +2341,7 @@ Check browser console for detailed error information.`);
                     placeholder="0"
                   />
                 )}
-                <p className="text-sm text-gray-600 mt-1">P99TPM - shows burst patterns</p>
+                <p className="text-sm text-gray-600 mt-1">P99TPM - output-weighted peak, used for sizing</p>
               </div>
               <div>
                 <Label htmlFor="maxTPM">Max TPM (from KQL)</Label>
@@ -2422,7 +2396,7 @@ Check browser console for detailed error information.`);
                 </div>
                 {formData.avgTPM > 0 && formData.avgInputTPM === 0 && formData.avgOutputTPM === 0 && (
                   <div className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
-                    <strong>⚠️ Using estimated split:</strong> Combined TPM is split using the I/O ratio ({Math.round(formData.inputOutputRatio * 100)}% input / {Math.round((1 - formData.inputOutputRatio) * 100)}% output). For more accurate PTU sizing, provide separate input/output TPM above or adjust the ratio in Method B.
+                    <strong>⚠️ Using estimated split:</strong> AvgTPM from the KQL query already includes the {getModelOutputWeight()}× output weight. Input and output are recovered from it with the I/O ratio ({Math.round(formData.inputOutputRatio * 100)}% input / {Math.round((1 - formData.inputOutputRatio) * 100)}% output) to price PAYGO. For a more accurate result, provide separate input/output TPM above or adjust the ratio in Method B.
                   </div>
                 )}
               </div>
@@ -2612,7 +2586,7 @@ Check browser console for detailed error information.`);
                       placeholder="0"
                     />
                     <div className="text-sm text-gray-600 mt-1">
-                      <div className="mb-2">Fraction of input tokens served from cache ({Math.round(formData.cacheRate * 100)}%)</div>
+                      <div className="mb-2">Fraction of input tokens served from cache ({Math.round(formData.cacheRate * 100)}%). Lowers both PTU sizing and PAYGO cost.</div>
                       <div className="space-y-1 text-xs">
                         <div><strong>0</strong> = No caching (default)</div>
                         <div><strong>0.5</strong> = 50% cache hits (typical with system prompts)</div>
@@ -2780,7 +2754,7 @@ Check browser console for detailed error information.`);
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
               <div>
                 <h4 className="font-semibold text-amber-900 mb-1">What is it?</h4>
-                <p className="text-amber-800">Priority Processing is a pay-per-token option with model-specific latency targets and prices. Estimates here exclude long context, cached-input billing and cache writes.</p>
+                <p className="text-amber-800">Priority Processing is a pay-per-token option with model-specific latency targets and prices. Estimates here exclude long context and cache writes.</p>
               </div>
               <div>
                 <h4 className="font-semibold text-amber-900 mb-1">When to consider?</h4>
@@ -3466,8 +3440,8 @@ Check browser console for detailed error information.`);
             <ThrottlingAdvisor
               ptuCount={calculations.ptuNeeded || undefined}
               tokensPerPTU={enhancedModelConfig.models[selectedModel]?.throughput_per_ptu || 2500}
-              avgTPM={formData.avgTPM || undefined}
-              p99TPM={formData.p99TPM || undefined}
+              avgTPM={calculations.normalizedAvgTPM || 0}
+              p99TPM={calculations.normalizedP99TPM || 0}
               maxTokens={optimizationInputs.maxTokens}
               actualOutputTokens={optimizationInputs.actualOutputTokens}
               promptTokens={optimizationInputs.promptTokens}

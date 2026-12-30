@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { calculatePAYGCost, getTokenPricing, resolveTokenPricing } from './official_token_pricing.js';
+import { calculatePAYGCost, getCachedInputRatio, getTokenPricing, resolveTokenPricing } from './official_token_pricing.js';
 import AzureOpenAIPricingService from './enhanced_pricing_service.js';
 import ExternalPricingService from './ExternalPricingService.js';
 import { ExportService } from './ExportService.js';
@@ -9,9 +9,23 @@ import { parsePaygoItems } from '../api/azure-pricing.js';
 afterEach(() => vi.unstubAllGlobals());
 
 const publishedRates = [
-  ['gpt-5.6-sol', 'global', 5, 30],
-  ['gpt-5.6-sol', 'dataZone', 5.5, 33],
+  ['gpt-6.3-astra', 'global', 8, 40],
+  ['gpt-6.2-astra', 'global', 8, 40],
+  ['gpt-6.2-sol', 'global', 2, 10],
+  ['gpt-6.1-sol', 'global', 2, 10],
+  ['gpt-6.1-terra', 'global', 1, 5],
+  ['gpt-6-astra', 'global', 10, 50],
+  ['gpt-6-sol', 'global', 2, 10],
+  ['gpt-6-sol', 'dataZone', 2.2, 11],
+  ['gpt-6-luna', 'global', 0.1, 0.5],
+  ['gpt-5.4', 'global', 2.5, 15],
+  ['gpt-5.3-codex', 'global', 1.75, 14],
+  ['gpt-5.2-codex', 'global', 1.75, 14],
+  ['gpt-5.1-codex', 'global', 1.25, 10],
+  ['gpt-5.6-sol', 'global', 4, 20],
+  ['gpt-5.6-sol', 'dataZone', 4.4, 22],
   ['gpt-5.6-terra', 'global', 2, 12],
+  ['gpt-5.6-terra', 'dataZone', 2.2, 13.2],
   ['gpt-5.6-luna', 'global', 0.2, 1.2],
   ['gpt-5.6-luna', 'dataZone', 0.22, 1.32],
 ];
@@ -19,12 +33,12 @@ const publishedRates = [
 describe.each(publishedRates)('%s %s published PAYGO', (model, deployment, input, output) => {
   it('returns verified short-context rates, not GPT-4o Mini prices', () => {
     expect(getTokenPricing(model, deployment)).toMatchObject({
-      input, output, available: true, source: 'published', context: 'short', verifiedAt: '2026-09-18'
+      input, output, available: true, source: 'published', context: 'short', verifiedAt: '2026-12-30'
     });
     expect(new ExternalPricingService().getTokenPricing(model, deployment)).toMatchObject({ input, output });
     expect(new AzureOpenAIPricingService().getFallbackPricing(model, deployment).paygo).toMatchObject({ input, output });
     if (deployment === 'global') {
-      expect(externalConfig.tokenPricing[model]).toEqual({ input, output });
+      expect(externalConfig.tokenPricing[model]).toMatchObject({ input, output });
     }
   });
 
@@ -42,7 +56,9 @@ describe.each([
   ['unknown-model', 'global'],
   ['gpt-5.6-sol', 'regional'],
   ['gpt-5.6-terra', 'regional'],
-  ['gpt-5.6-terra', 'dataZone'],
+  ['gpt-6-sol', 'regional'],
+  ['gpt-5.4', 'regional'],
+  ['o3', 'global'],
   ['gpt-5.6-luna', 'regional'],
 ])('%s %s missing prices', (model, deployment) => {
   it('does not substitute another model, deployment, or zero-cost result', () => {
@@ -89,7 +105,7 @@ it.each([
   liveQuote({ paygo: { context: 'long', byDeployment: { dataZone: { input: 11, output: 49.5 } } } }),
 ])('rejects mismatched, partial and unclassified live quotes %#', (quote) => {
   expect(resolveTokenPricing('gpt-5.6-sol', 'dataZone', quote)).toMatchObject({
-    source: 'published', input: 5.5, output: 33
+    source: 'published', input: 4.4, output: 22
   });
 });
 
@@ -107,7 +123,7 @@ it('falls back to exact deployment prices when the API is unavailable', async ()
   const service = new AzureOpenAIPricingService();
   expect(await service.getPricing('gpt-5.6-sol', 'eastus2', 'dataZone')).toMatchObject({
     model: 'gpt-5.6-sol', region: 'eastus2', deployment: 'dataZone',
-    source: 'fallback', paygo: { input: 5.5, output: 33 }
+    source: 'fallback', paygo: { input: 4.4, output: 22 }
   });
 });
 
@@ -126,23 +142,65 @@ it('does not change existing supported model prices', () => {
   expect(getTokenPricing('gpt-5.5', 'dataZone')).toMatchObject({ input: 5.5, output: 33, available: true });
 });
 
-it('only parses GPT-5.6 standard short-context meters, never cache, priority or long context', () => {
-  const meter = (name, price) => ({
-    meterName: name, skuName: '', productName: 'Azure OpenAI GPT5',
-    unitOfMeasure: '1M Tokens', retailPrice: price
+it('exposes the cached share of the input price', () => {
+  expect(getCachedInputRatio('gpt-6-sol')).toBeCloseTo(0.1);
+  expect(getCachedInputRatio('gpt-6.2-sol')).toBeCloseTo(0.05);
+  expect(getCachedInputRatio('gpt-4.1')).toBeCloseTo(0.25);
+  expect(getCachedInputRatio('gpt-6-sol', 'regional')).toBe(null);
+});
+
+describe('Azure Retail Prices API meters', () => {
+  // Real meter names, read from the API on 2026-12-30.
+  const meter = (meterName, retailPrice, extra = {}) => ({ meterName, retailPrice, unitOfMeasure: '1M', skuName: '', ...extra });
+  const prices = (items, model) => parsePaygoItems(items, model).byDeployment;
+
+  it('reads only the Standard short-context tier', () => {
+    expect(parsePaygoItems([
+      meter('5.6 sol LongCo Inp Std Gl 1M Tokens', 8),
+      meter('5.6 sol ShortCo Inp PP Gl 1M Tokens', 8),
+      meter('5.6 sol ShortCo Cd Wr Std Gl 1M Tokens', 5),
+      meter('5.6 sol ShortCo Inp Std Gl 1M Tokens', 4),
+      meter('5.6 sol ShortCo Cd Inp Std Gl 1M Tokens', 0.4),
+      meter('5.6 sol ShortCo Opt Std Gl 1M Tokens', 20),
+      meter('5.6 sol ShortCo Inp Std DZ 1M Tokens', 4.4),
+      meter('5.6 sol ShortCo Opt Std DZ 1M Tokens', 22),
+      meter('5.6 sol Inp Std Gl 1M Tokens', 99),
+    ], 'gpt-5.6-sol')).toMatchObject({
+      context: 'short',
+      byDeployment: {
+        global: { input: 4, cachedInput: 0.4, output: 20 },
+        dataZone: { input: 4.4, output: 22 },
+        regional: { input: 0, output: 0 },
+      },
+    });
   });
-  const result = parsePaygoItems([
-    meter('GPT 5.6 Sol long context input Global', 10),
-    meter('GPT 5.6 Sol short context cache writes input Global', 6.25),
-    meter('GPT 5.6 Sol short context priority output Global', 60),
-    meter('GPT 5.6 Sol input Global', 99),
-    meter('GPT 5.6 Sol short context input Global', 5),
-    meter('GPT 5.6 Sol short context output Global', 30),
-    meter('GPT 5.6 Sol short context input Data Zone', 5.5),
-    meter('GPT 5.6 Sol short context output Data Zone', 33),
-  ], 'gpt-5.6-sol');
-  expect(result).toMatchObject({
-    context: 'short',
-    byDeployment: { global: { input: 5, output: 30 }, dataZone: { input: 5.5, output: 33 } }
+
+  it('does not take the price of a sibling model or tier', () => {
+    expect(prices([
+      meter('5.4 mini Inp Gl 1M Tokens', 0.75), meter('5.4 nano Inp Gl 1M Tokens', 0.2),
+      meter('5.4 pro inp Gl 1M Tokens', 30), meter('5.4 longco inp Gl 1M Tokens', 5),
+      meter('5.4 pp inp Gl 1M Tokens', 5), meter('5.4 inp Gl 1M Tokens', 2.5), meter('5.4 opt Gl 1M Tokens', 15),
+    ], 'gpt-5.4').global).toMatchObject({ input: 2.5, output: 15 });
+    expect(prices([
+      meter('5.1 codex max inp Gl 1M Tokens', 9), meter('5.1 codex mini inp Gl 1M Tokens', 0.25),
+      meter('5.1 codex inp Gl 1M Tokens', 1.25), meter('5.1 codex opt Gl 1M Tokens', 10),
+    ], 'gpt-5.1-codex').global).toMatchObject({ input: 1.25, output: 10 });
+  });
+
+  it('trusts the meter name, not the SKU, which can name another model', () => {
+    const items = [
+      meter('6.3 astra ShortCo Inp Std Gl 1M Tokens', 8, { skuName: '61 terra ShortCo Inp Std Gl' }),
+      meter('61 terra ShortCo Inp Std Gl 1M Tokens', 1),
+    ];
+    expect(prices(items, 'gpt-6.1-terra').global.input).toBe(1);
+    expect(prices(items, 'gpt-6.3-astra').global.input).toBe(8);
+  });
+
+  it('handles per-1K meters, dashes and the ShCo label', () => {
+    expect(prices([
+      meter('gpt-4o-mini-0718-Inp-glbl Tokens', 0.00015, { unitOfMeasure: '1K' }),
+      meter('gpt 4o mini 0718 Inp Data Zone Tokens', 0.000165, { unitOfMeasure: '1K' }),
+    ], 'gpt-4o-mini')).toMatchObject({ global: { input: 0.15 }, dataZone: { input: 0.165 } });
+    expect(prices([meter('6.2-sol ShCo Opt Std Gl 1M Tokens', 10)], 'gpt-6.2-sol').global.output).toBe(10);
   });
 });

@@ -1,13 +1,14 @@
 const PRICING_URL = 'https://azure.microsoft.com/en-us/pricing/details/azure-openai/';
 const AVAILABILITY_URL = 'https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing';
-const VERIFIED_AT = '2026-09-18';
+const VERIFIED_AT = '2026-12-30';
 
-// USD per million uncached input/output tokens, read from the rendered Azure
-// pricing table on VERIFIED_AT. Each deployment is quoted independently.
+// USD per million uncached input/output tokens, read from the Azure
+// Retail Prices API ("pp" meters) on VERIFIED_AT. Each deployment is quoted independently.
 // These are short-context quotes, not long-context or cache-write prices.
 const PRIORITY_RATES = {
   global: {
-    'gpt-5.6-sol': { input: 10, output: 60 },
+    'gpt-6-sol': { input: 4, output: 20 },
+    'gpt-5.6-sol': { input: 8, output: 40 },
     'gpt-5.6-terra': { input: 4, output: 24 },
     'gpt-5.5': { input: 12.5, output: 75 },
     'gpt-5.4': { input: 5, output: 30 },
@@ -17,6 +18,7 @@ const PRIORITY_RATES = {
     'gpt-4.1': { input: 3.5, output: 14 },
   },
   dataZone: {
+    'gpt-6-sol': { input: 4.4, output: 22 },
     'gpt-5.5': { input: 13.75, output: 82.5 },
     'gpt-5.4': { input: 5.5, output: 33 },
     'gpt-5.4-mini': { input: 1.65, output: 9.9 },
@@ -36,6 +38,8 @@ const GLOBAL_REGIONS = new Set([
   'spaincentral', 'swedencentral', 'switzerlandnorth', 'switzerlandwest',
   'uaenorth', 'uksouth', 'westeurope', 'westus', 'westus3',
 ]);
+// North Europe is listed for these models only.
+const NORTH_EUROPE_MODELS = new Set(['gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini']);
 const DATA_ZONE_REGIONS = new Set([
   'centralus', 'eastus', 'eastus2', 'northcentralus', 'southcentralus',
   'westus', 'westus3',
@@ -61,13 +65,15 @@ export function getPriorityPricing(model, deployment, region) {
     return unavailable('Priority processing supports only Global Standard and US Data Zone Standard deployments; Regional is not supported.');
   }
   const regions = deployment === 'global' ? GLOBAL_REGIONS : DATA_ZONE_REGIONS;
-  if (!regions.has(region)) {
+  const listed = regions.has(region)
+    || (deployment === 'global' && region === 'northeurope' && NORTH_EUROPE_MODELS.has(model));
+  if (!listed) {
     return unavailable(deployment === 'dataZone'
       ? 'Priority Data Zone processing is supported only in the explicitly listed US regions, not EU or government regions.'
       : 'Priority Global processing is not confirmed in this region; only explicitly listed public Azure regions are supported, not government regions.');
   }
   if (deployment === 'dataZone' && (model === 'gpt-5.6-sol' || model === 'gpt-5.6-terra')) {
-    // Published Data Zone rates (Sol 11/66, Terra 4.4/26.4) do not establish
+    // Published Data Zone rates (Sol 8.8/44, Terra 4.4/26.4) do not establish
     // availability: neither model appears in the Learn Data Zone table.
     return unavailable('Conflicting/unconfirmed Priority availability: Azure publishes Data Zone prices for this model, but the official Data Zone availability table does not list it.');
   }
@@ -95,13 +101,23 @@ function hasPricing(pricing) {
  * Volumes are in millions. standardCost/priorityCost are allocated tier costs,
  * not hypothetical all-Standard/all-Priority baselines. An inactive tier needs
  * no quote; an active missing tier never falls back or becomes a free quote.
+ * cachedInputRatio is the cached price as a share of the uncached one; cacheRate
+ * is the share of input tokens read from cache. The returned inputPrice is the
+ * effective rate after that discount. Cache writes are not modeled.
  */
 export function calculateMixedTokenCost({
   inputMillions, outputMillions, priorityShare, standardPricing, priorityPricing,
+  cacheRate = 0, cachedInputRatio = 1,
 } = {}) {
   for (const [name, value] of Object.entries({ inputMillions, outputMillions, priorityShare })) {
     if (!Number.isFinite(value) || value < 0 || (name === 'priorityShare' && value > 100)) {
       throw new RangeError(`${name} must be a finite nonnegative number${name === 'priorityShare' ? ' from 0 to 100' : ''}.`);
+    }
+  }
+
+  for (const [name, value] of Object.entries({ cacheRate, cachedInputRatio })) {
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new RangeError(`${name} must be a finite number from 0 to 1.`);
     }
   }
 
@@ -141,9 +157,10 @@ export function calculateMixedTokenCost({
 
   const priorityFraction = priorityShare / 100;
   const standardFraction = 1 - priorityFraction;
-  const standardInputPrice = usesStandard ? standardPricing.input * standardFraction : 0;
+  const cacheFactor = 1 - cacheRate * (1 - cachedInputRatio);
+  const standardInputPrice = usesStandard ? standardPricing.input * standardFraction * cacheFactor : 0;
   const standardOutputPrice = usesStandard ? standardPricing.output * standardFraction : 0;
-  const priorityInputPrice = usesPriority ? priorityPricing.input * priorityFraction : 0;
+  const priorityInputPrice = usesPriority ? priorityPricing.input * priorityFraction * cacheFactor : 0;
   const priorityOutputPrice = usesPriority ? priorityPricing.output * priorityFraction : 0;
   const inputPrice = standardInputPrice + priorityInputPrice;
   const outputPrice = standardOutputPrice + priorityOutputPrice;

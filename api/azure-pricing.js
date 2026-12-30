@@ -19,15 +19,11 @@ export default async function handler(req, res) {
     const { model, region, deployment } = req.query;
     console.log(`Fetching Azure pricing for model=${model}, region=${region}, deployment=${deployment}`);
 
-    // Normalize the model name for matching meter names
-    // Azure API uses names like "GPT 5.2", "GPT 5 Mini", "gpt-4o", etc.
-    const modelNormalized = (model || 'gpt-4o').toLowerCase().replace(/\./g, '.').replace(/-/g, ' ');
-
     // --- STEP 1: Fetch PAYGO token pricing ---
-    const paygo = await fetchPaygoPricing(model, modelNormalized, region, deployment);
+    const paygo = await fetchPaygoPricing(model, /^[a-z0-9]+$/.test(region || '') ? region : null);
 
     // --- STEP 2: Fetch PTU (Provisioned Managed) pricing ---
-    const ptu = await fetchPTUPricing(deployment);
+    const ptu = await fetchPTUPricing();
 
     const result = {
       success: true,
@@ -77,232 +73,126 @@ async function fetchAllPages(initialUrl, maxPages = 3) {
 
 // ─── PAYGO Token Pricing ────────────────────────────────────────────────────────
 
-async function fetchPaygoPricing(model, modelNormalized, region, deployment) {
-  // Build model-specific search terms
-  // The Azure API uses product names like "Azure OpenAI GPT5", "Azure OpenAI"
-  // and meter names like "GPT 5.2 chat inp Gl 1M Tokens", "gpt 4o 0513 Input Data Zone Tokens"
-  const modelSearchTerms = buildModelSearchTerms(model);
+// Meter names have no stable format: "GPT 5.2 inp Gl", "5.6 sol ShortCo Inp Std Gl",
+// "6.1-sol ShortCo ...", "61 terra ShortCo ...", "gpt-4o-0806-Outp-glbl".
+// `search` is the case-sensitive text sent to the API; `names` are the exact model
+// words accepted once every known qualifier has been removed from the meter name.
+const METER_MODELS = {
+  'gpt-6.3-astra': { search: ['6.3 astra', '6.3-astra'], names: ['6.3 astra'] },
+  'gpt-6.2-sol': { search: ['6.2-sol', '6.2 sol'], names: ['6.2 sol'] },
+  'gpt-6.2-astra': { search: ['6.2-astra', '6.2 astra'], names: ['6.2 astra'] },
+  'gpt-6.1-sol': { search: ['6.1-sol', '6.1 sol'], names: ['6.1 sol'] },
+  'gpt-6.1-terra': { search: ['61 terra', '6.1-terra', '6.1 terra'], names: ['61 terra', '6.1 terra'] },
+  'gpt-6-sol': { search: ['6-sol'], names: ['6 sol'] },
+  'gpt-6-luna': { search: ['6-luna'], names: ['6 luna'] },
+  'gpt-6-astra': { search: ['6-astra'], names: ['6 astra'] },
+  'gpt-5.6-sol': { search: ['5.6 sol'], names: ['5.6 sol'] },
+  'gpt-5.6-terra': { search: ['5.6 terra'], names: ['5.6 terra'] },
+  'gpt-5.6-luna': { search: ['5.6 luna'], names: ['5.6 luna'] },
+  'gpt-5.5': { search: ['5.5 ShortCo', '5.5 '], names: ['5.5'] },
+  'gpt-5.4': { search: ['5.4 inp', '5.4 opt', '5.4 cd'], names: ['5.4'], all: true },
+  'gpt-5.4-mini': { search: ['5.4 mini'], names: ['5.4 mini'] },
+  'gpt-5.3-codex': { search: ['5.3 codex'], names: ['5.3 codex'] },
+  'gpt-5.2': { search: ['GPT 5.2 '], names: ['5.2'] },
+  'gpt-5.2-codex': { search: ['5.2 codex'], names: ['5.2 codex'] },
+  'gpt-5.1': { search: ['GPT 5.1 '], names: ['5.1'] },
+  'gpt-5.1-codex': { search: ['5.1 codex'], names: ['5.1 codex'] },
+  'gpt-5': { search: ['GPT 5 '], names: ['5'] },
+  'gpt-5-mini': { search: ['GPT 5 Mini'], names: ['5 mini'] },
+  'gpt-4.1': { search: ['gpt 4.1 '], names: ['4.1'] },
+  'gpt-4.1-mini': { search: ['gpt 4.1 mini'], names: ['4.1 mini'] },
+  'gpt-4.1-nano': { search: ['gpt 4.1 nano'], names: ['4.1 nano'] },
+  'gpt-4o': { search: ['gpt 4o 1120'], names: ['4o 1120'] },
+  'gpt-4o-mini': { search: ['4o mini 0718', '4o-mini-0718'], names: ['4o mini 0718'], all: true },
+};
 
-  // Add armRegionName filter if region is provided
-  const regionFilter = region ? ` and armRegionName eq '${region}'` : '';
+const INPUT_WORDS = new Set(['inp', 'inpt', 'input']);
+const OUTPUT_WORDS = new Set(['opt', 'out', 'outp', 'outpt', 'output']);
+const CACHED_WORDS = new Set(['cd', 'cchd', 'cached']);
+const SHORT_CONTEXT_WORDS = new Set(['shortco', 'shco']);
+const IGNORED_WORDS = new Set(['gpt', 'std', 'tokens', '1m', '1k']);
+const DEPLOYMENT_WORDS = {
+  gl: 'global', glbl: 'global', global: 'global',
+  dz: 'dataZone', dzone: 'dataZone', datazone: 'dataZone',
+  regnl: 'regional', rgnl: 'regional', regional: 'regional',
+};
 
-  // Try model-specific queries first, then broader queries
-  const queries = [
-    ...modelSearchTerms.map(term =>
-      `contains(productName, 'OpenAI') and contains(meterName, '${term}')${regionFilter}`
-    ),
-    // Broader fallback: search product name for model family
-    `contains(productName, 'OpenAI') and contains(productName, '${getModelFamily(model)}')${regionFilter}`
-  ];
+/**
+ * Split a meter name into its parts. Words that aren't recognized stay in `name`,
+ * so chat, pro, pp (Priority), LongCo, flex, batch and cache-write meters never
+ * equal a model name and can't be mistaken for the Standard short-context price.
+ */
+export function parseMeterName(meterName) {
+  const words = (meterName || '').toLowerCase().replace(/data zone/g, 'datazone').split(/[\s-]+/).filter(Boolean);
+  const meter = { name: '', direction: null, deployment: null, cached: false, shortContext: false };
+  const rest = [];
+  for (const word of words) {
+    if (INPUT_WORDS.has(word)) meter.direction = 'input';
+    else if (OUTPUT_WORDS.has(word)) meter.direction = 'output';
+    else if (CACHED_WORDS.has(word)) meter.cached = true;
+    else if (SHORT_CONTEXT_WORDS.has(word)) meter.shortContext = true;
+    else if (DEPLOYMENT_WORDS[word]) meter.deployment = DEPLOYMENT_WORDS[word];
+    else if (!IGNORED_WORDS.has(word)) rest.push(word);
+  }
+  meter.name = rest.join(' ');
+  return meter;
+}
 
-  // If region filter yields no results, retry without it
-  const queryVariants = regionFilter
-    ? [...queries, ...queries.map(q => q.replace(regionFilter, ''))]
-    : queries;
+async function fetchPaygoPricing(model, region) {
+  const config = METER_MODELS[model];
+  if (!config || !region) return parsePaygoItems([], model);
 
-  let allItems = [];
-
-  for (const query of queryVariants) {
+  // Prices are read for the selected region only. A rate from another region is
+  // not a live quote for this one: the client falls back to published prices.
+  const items = [];
+  for (const term of config.search) {
+    const query = `contains(productName, 'OpenAI') and contains(meterName, '${term}') and armRegionName eq '${region}'`;
     try {
-      const items = await fetchAllPages(`https://prices.azure.com/api/retail/prices?$filter=${encodeURIComponent(query)}&$top=100`);
-      if (items.length > 0) {
-        allItems = items;
-        break;
-      }
+      items.push(...await fetchAllPages(`https://prices.azure.com/api/retail/prices?$filter=${encodeURIComponent(query)}`));
     } catch (e) {
       console.warn('PAYGO query failed:', e.message);
     }
+    if (items.length > 0 && !config.all) break;
   }
-
-  if (allItems.length === 0) {
-    console.log('No PAYGO items found for', model);
-    return { input: 0, output: 0, found_items: 0 };
-  }
-
-  // Parse items to find Global Standard input/output per 1M tokens (non-batch, non-cached)
-  return parsePaygoItems(allItems, model, modelNormalized);
+  return parsePaygoItems(items, model);
 }
 
-function buildModelSearchTerms(model) {
-  // Map model identifiers to how they appear in Azure API meter names
-  const m = model.toLowerCase();
-  const terms = [];
+export function parsePaygoItems(items, model) {
+  const names = METER_MODELS[model]?.names ?? [];
+  // These families bill long context separately and label both tiers.
+  const needsShortLabel = /^gpt-(5\.[56]|6)/.test(model || '');
+  const empty = () => ({ input: 0, output: 0, cachedInput: 0 });
+  const byDeployment = { global: empty(), dataZone: empty(), regional: empty() };
 
-  if (m === 'gpt-5.4') {
-    terms.push('GPT 5.4', 'gpt-5.4', '5.4');
-  } else if (m === 'gpt-5.3-codex') {
-    terms.push('GPT 5.3 Codex', 'gpt-5.3-codex', '5.3 codex');
-  } else if (m === 'gpt-5.2-codex') {
-    terms.push('GPT 5.2 Codex', 'gpt-5.2-codex', '5.2 codex');
-  } else if (m === 'gpt-5.2') {
-    terms.push('GPT 5.2 chat inp Gl', 'GPT 5.2 chat opt Gl', 'gpt-5.2', '5.2 chat');
-  } else if (m === 'gpt-5.1-codex') {
-    terms.push('GPT 5.1 Codex', 'gpt-5.1-codex', '5.1 codex');
-  } else if (m === 'gpt-5.1') {
-    terms.push('GPT 5.1 chat inp Gl', 'GPT 5.1 chat opt Gl', 'gpt-5.1', '5.1 chat');
-  } else if (m === 'gpt-5') {
-    terms.push('GPT 5 inpt Glbl', 'GPT 5 outpt Glbl', 'gpt-5 ', 'GPT 5 ');
-  } else if (m === 'gpt-5-mini') {
-    terms.push('GPT 5 Mini', 'gpt-5-mini', '5 Mini');
-  } else if (m === 'gpt-4.1-nano') {
-    terms.push('GPT 4.1 Nano', 'gpt-4.1-nano', '4.1 nano');
-  } else if (m === 'gpt-4.1-mini') {
-    terms.push('GPT 4.1 Mini', 'gpt-4.1-mini', '4.1 mini');
-  } else if (m === 'gpt-4.1') {
-    terms.push('GPT 4.1 ', 'gpt-4.1 ', 'gpt-4.1-');
-  } else if (m.startsWith('gpt-4o-mini')) {
-    terms.push('gpt-4o-mini', 'gpt 4o mini', '4o mini');
-  } else if (m.startsWith('gpt-4o')) {
-    terms.push('gpt-4o ', 'gpt 4o ', 'gpt-4o');
-  } else if (m.startsWith('gpt-4')) {
-    terms.push('gpt-4 ', 'gpt 4 ', 'gpt-4');
-  } else if (m === 'o3') {
-    terms.push('o3 ', 'o3-');
-  } else if (m === 'o4-mini') {
-    terms.push('o4-mini', 'o4 mini');
-  } else if (m === 'o3-mini') {
-    terms.push('o3-mini', 'o3 mini');
-  } else if (m === 'o1') {
-    terms.push('o1 ', 'o1-');
-  } else if (m.startsWith('o1-mini')) {
-    terms.push('o1-mini', 'o1 mini');
-  } else {
-    terms.push(model.replace(/-/g, ' '));
-  }
-
-  return terms;
-}
-
-function getModelFamily(model) {
-  const m = model.toLowerCase();
-  if (m.startsWith('gpt-5')) return 'GPT5';
-  if (m.startsWith('gpt-4o')) return 'OpenAI';
-  if (m.startsWith('gpt-4')) return 'OpenAI';
-  if (m.startsWith('gpt-3')) return 'OpenAI';
-  if (m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4')) return 'OpenAI';
-  return 'OpenAI';
-}
-
-export function parsePaygoItems(items, model, modelNormalized) {
-  // We want: Global Standard, per 1M tokens, non-batch, non-cached
-  // Input patterns: "inp", "input", "inpt", "prompt"
-  // Output patterns: "opt", "outpt", "output", "completion"
-  // Global patterns: "Gl", "Glbl", "Global"
-  // Exclude: "Batch", "cached", "cd ", "cchd"
-
-  const inputPattern = /\b(inp|input|inpt|prompt)\b/i;
-  const outputPattern = /\b(opt|outpt|output|completion|generated)\b/i;
-  const globalPattern = /\b(gl\b|glbl|global)/i;
-  const excludePattern = /\b(batch|cache|cached|cd\b|cchd|priority|long[\s-]?context|fine.?tun|grdr|dev ft|ft |tts|aud)/i;
-
-  let bestInput = null;
-  let bestOutput = null;
-  let inputCandidates = [];
-  let outputCandidates = [];
-
+  // Only the meter name is trusted: some GPT-6.3 rows carry a GPT-6.1 skuName.
   for (const item of items) {
-    const meter = (item.meterName || '').toLowerCase();
-    const product = (item.productName || '').toLowerCase();
-    const sku = (item.skuName || '').toLowerCase();
-    const unit = (item.unitOfMeasure || '').toLowerCase();
     const price = parseFloat(item.retailPrice || item.unitPrice || 0);
+    if (!(price > 0) || item.type === 'Reservation') continue;
+    const unit = (item.unitOfMeasure || '').toLowerCase().replace(/\s/g, '');
+    const perMillion = unit.startsWith('1m') ? price : /^1k|^1000/.test(unit) ? price * 1000 : null;
+    if (perMillion === null) continue;
 
-    if (price <= 0) continue;
-    if (excludePattern.test(`${meter} ${sku} ${product}`)) continue;
-    if (model.startsWith('gpt-5.6-') && !/\bshort[\s-]?context\b/i.test(`${meter} ${sku} ${product}`)) continue;
-    if (item.type === 'Reservation') continue;
+    const meter = parseMeterName(item.meterName);
+    if (!names.includes(meter.name) || !meter.direction || !meter.deployment) continue;
+    if (needsShortLabel && !meter.shortContext) continue;
+    if (meter.cached && meter.direction !== 'input') continue;
 
-    // Must be token-based pricing
-    const isTokenPricing = unit.includes('token') || unit.includes('1m') || unit.includes('1k');
-    if (!isTokenPricing) continue;
-
-    // Normalize price to per 1M tokens
-    let pricePerMillion = price;
-    if (unit.includes('1k') || unit.includes('1000')) {
-      pricePerMillion = price * 1000;
-    }
-    // If unit says "1M" or "1 M" it's already per million
-
-    const isGlobal = globalPattern.test(meter) || globalPattern.test(sku);
-    const isInput = inputPattern.test(meter);
-    const isOutput = outputPattern.test(meter);
-
-    // Check if this item matches our model
-    if (!isModelMatch(meter, sku, product, model)) continue;
-
-    if (isInput && isGlobal) {
-      inputCandidates.push({ price: pricePerMillion, meter: item.meterName, unit });
-    } else if (isOutput && isGlobal) {
-      outputCandidates.push({ price: pricePerMillion, meter: item.meterName, unit });
-    } else if (isInput) {
-      const depType = /data.?zone/i.test(meter + ' ' + sku) ? 'dataZone' : 'regional';
-      inputCandidates.push({ price: pricePerMillion, meter: item.meterName, unit, nonGlobal: true, deploymentType: depType });
-    } else if (isOutput) {
-      const depType = /data.?zone/i.test(meter + ' ' + sku) ? 'dataZone' : 'regional';
-      outputCandidates.push({ price: pricePerMillion, meter: item.meterName, unit, nonGlobal: true, deploymentType: depType });
-    }
+    const field = meter.cached ? 'cachedInput' : meter.direction;
+    byDeployment[meter.deployment][field] = Number(perMillion.toFixed(4));
   }
-
-  // Prefer global candidates, fall back to any
-  const globalInputs = inputCandidates.filter(c => !c.nonGlobal);
-  const globalOutputs = outputCandidates.filter(c => !c.nonGlobal);
-  const dzInputs = inputCandidates.filter(c => c.deploymentType === 'dataZone');
-  const dzOutputs = outputCandidates.filter(c => c.deploymentType === 'dataZone');
-  const regInputs = inputCandidates.filter(c => c.deploymentType === 'regional');
-  const regOutputs = outputCandidates.filter(c => c.deploymentType === 'regional');
-
-  bestInput = (globalInputs.length > 0 ? globalInputs : inputCandidates)[0]?.price || 0;
-  bestOutput = (globalOutputs.length > 0 ? globalOutputs : outputCandidates)[0]?.price || 0;
-
-  console.log(`PAYGO for ${model}: input=$${bestInput}/1M, output=$${bestOutput}/1M (${inputCandidates.length} input, ${outputCandidates.length} output candidates)`);
 
   return {
-    context: model.startsWith('gpt-5.6-') ? 'short' : undefined,
-    input: Number(bestInput.toFixed(4)),
-    output: Number(bestOutput.toFixed(4)),
+    context: 'short',
+    input: byDeployment.global.input,
+    output: byDeployment.global.output,
     found_items: items.length,
-    byDeployment: {
-      global: {
-        input: globalInputs[0]?.price ? Number(globalInputs[0].price.toFixed(4)) : 0,
-        output: globalOutputs[0]?.price ? Number(globalOutputs[0].price.toFixed(4)) : 0
-      },
-      dataZone: {
-        input: dzInputs[0]?.price ? Number(dzInputs[0].price.toFixed(4)) : 0,
-        output: dzOutputs[0]?.price ? Number(dzOutputs[0].price.toFixed(4)) : 0
-      },
-      regional: {
-        input: regInputs[0]?.price ? Number(regInputs[0].price.toFixed(4)) : 0,
-        output: regOutputs[0]?.price ? Number(regOutputs[0].price.toFixed(4)) : 0
-      }
-    }
+    byDeployment,
   };
-}
-
-function isModelMatch(meter, sku, product, model) {
-  const m = model.toLowerCase();
-  const combined = `${meter} ${sku} ${product}`.toLowerCase();
-
-  // Build variations of the model name
-  const variants = [
-    m,                          // gpt-5.2
-    m.replace(/-/g, ' '),       // gpt 5.2
-    m.replace(/-/g, ''),        // gpt5.2
-    m.replace(/\./g, ''),       // gpt-52
-    m.replace(/-/g, ' ').replace(/\./g, ' '), // gpt 5 2
-  ];
-
-  // Special handling for non-dotted models
-  if (m === 'gpt-5') {
-    // Must match "gpt 5 " or "gpt-5 " or "gpt 5\b" but NOT "gpt 5." (which is 5.1/5.2)
-    return /\bgpt[\s-]5\b(?![\.\d])/i.test(combined) && !combined.includes('5.');
-  }
-
-  return variants.some(v => combined.includes(v));
 }
 
 // ─── PTU (Provisioned Managed) Pricing ──────────────────────────────────────────
 
-async function fetchPTUPricing(deployment) {
+async function fetchPTUPricing() {
   // PTU pricing is uniform across all models — query for "Provisioned Managed" meters
   // Also fetch from the reservation product for monthly/yearly reservation rates
   const queries = [

@@ -42,37 +42,69 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
       for await (const chunk of stream) chunks.push(chunk);
       return Buffer.concat(chunks).toString('utf8');
     };
+    await t.test('GPT-6 defaults, availability, cached input and output-weighted KQL values', async () => {
+      const report = async () => JSON.parse(await downloadText('Export as JSON'));
+      await expect(page.locator('#kql-model')).toHaveText('GPT-6 Sol');
+      await expect(page.getByTestId('availability-warning')).toHaveCount(0);
+
+      // 6,000 weighted TPM at 50/50 and weight 5 = 1,000 input + 1,000 output, over 43,800 minutes
+      await page.locator('#avgTPM').fill('6000');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$525.60');
+      const weighting = (await report()).configuration.outputWeighting;
+      assert.equal(weighting.normalizedAvgTPM, 6000);
+      assert.equal(weighting.rawAvgTPM, 2000);
+
+      // P99 drives sizing (120,000 / 3,000 = 40 PTU); spillover keeps the average-sized base
+      await page.locator('#p99TPM').fill('120000');
+      await expect.poll(async () => (await report()).configuration.ptuCount).toBe(40);
+      assert.equal((await report()).costBreakdown.spillover.basePTU, 15);
+      await page.locator('#p99TPM').fill('0');
+      await page.locator('#avgTPM').fill('0');
+
+      // Half of the input cached at 10% of the price: 1M x $2 x 0.55 + 1M x $10
+      await page.locator('#inputTokensMonthly').fill('1000000');
+      await page.locator('#outputTokensMonthly').fill('1000000');
+      await page.locator('#cacheRate').fill('0.5');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$11.10');
+      await page.locator('#cacheRate').fill('0');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$12.00');
+
+      await chooseDeployment('Regional Deployment');
+      await expect(page.getByTestId('availability-warning')).toContainText('Regional is listed in: UAE North');
+      await chooseDeployment('Global Deployment');
+      await expect(page.getByTestId('availability-warning')).toHaveCount(0);
+    });
     await chooseModel('GPT-5.6 Sol');
     await page.locator('#inputTokensMonthly').fill('1000000');
     await page.locator('#outputTokensMonthly').fill('1000000');
 
     await t.test('Standard baseline, latency qualification and a 25% mix', async () => {
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$35.00');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$24.00');
       await expect(page.getByTestId('recommendation')).toContainText('PAYGO Standard');
       await page.locator('#latencyCritical').check();
       await expect(page.getByTestId('recommendation')).toContainText('Evaluate PAYGO with Priority Processing');
       await expect(page.getByText('Pending latency review')).toBeVisible();
       await page.locator('#priorityShare').fill('25');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$43.75');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$30.00');
       await expect(page.getByTestId('recommendation')).toContainText('PAYGO with Priority Processing (25%)');
       await page.locator('#priorityShare').fill('100');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$70.00');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$48.00');
       await page.locator('#outputTokensMonthly').fill('2000000');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$130.00');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$88.00');
       await page.locator('#outputTokensMonthly').fill('1000000');
     });
 
     await t.test('exports use the selected mix and qualified recommendation', async () => {
       await page.locator('#priorityShare').fill('25');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$43.75');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$30.00');
       const report = JSON.parse(await downloadText('Export as JSON'));
-      assert.equal(report.costBreakdown.payg.total, 43.75);
+      assert.equal(report.costBreakdown.payg.total, 30);
       assert.equal(report.configuration.processingScenario.priorityShare, 25);
       assert.equal(report.configuration.processingScenario.isLatencyCritical, true);
-      assert.equal(report.costBreakdown.payg.inputTokens.pricePer1M, 6.25);
-      assert.equal(report.costBreakdown.payg.outputTokens.pricePer1M, 37.5);
+      assert.equal(report.costBreakdown.payg.inputTokens.pricePer1M, 5);
+      assert.equal(report.costBreakdown.payg.outputTokens.pricePer1M, 25);
       const csv = await downloadText('Export as CSV');
-      assert.match(csv, /43\.75/);
+      assert.match(csv, /30/);
       assert.match(csv, /PAYGO with Priority Processing \(25%\)/);
     });
 
@@ -86,7 +118,7 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
         `Total: $${before.costBreakdown.spillover.total.toFixed(2)}/month.`
       );
       const after = JSON.parse(await downloadText('Export as JSON'));
-      assert.equal(after.costBreakdown.payg.total, 43.75);
+      assert.equal(after.costBreakdown.payg.total, 30);
       assert.equal(after.configuration.processingScenario.spilloverPriorityShare, 100);
       assert.equal(after.costBreakdown.spillover.overflowCost, 2 * before.costBreakdown.spillover.overflowCost);
     });
@@ -95,20 +127,20 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
       await page.locator('#customPricing').check();
       await page.locator('#customStandardInput').fill('7');
       await page.locator('#customStandardOutput').fill('40');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$52.75');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$47.25');
       await page.locator('#customStandardInput').fill('');
       await expect(page.getByText('Cost comparison unavailable', { exact: true })).toBeVisible();
       await page.locator('#priorityShare').fill('100');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$70.00');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$48.00');
       const priorityOnly = JSON.parse(await downloadText('Export as JSON'));
-      assert.equal(priorityOnly.costBreakdown.payg.total, 70);
+      assert.equal(priorityOnly.costBreakdown.payg.total, 48);
       await page.locator('#customStandardInput').fill('0');
       await page.locator('#customStandardOutput').fill('0');
       await page.locator('#priorityShare').fill('0');
       await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$0.00');
       await page.locator('#customPricing').uncheck();
       await page.locator('#priorityShare').fill('25');
-      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$43.75');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$30.00');
     });
 
     await t.test('Luna and unverified Data Zone configurations cannot inherit Priority', async () => {

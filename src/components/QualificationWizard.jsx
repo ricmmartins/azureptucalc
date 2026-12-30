@@ -60,7 +60,6 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
           'You maintain full flexibility to scale up or down',
         ],
         showCalculator: false,
-        savings: null,
       };
     }
 
@@ -77,7 +76,6 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
           'Priority Processing might be a better middle-ground for latency needs',
         ],
         showCalculator: true,
-        savings: 'unlikely',
       };
     }
 
@@ -88,15 +86,14 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
         return {
           type: 'ptu-recommended',
           confidence: 'high',
-          title: 'PTU reservations can save you significantly',
-          summary: 'Your spending level and consistent usage pattern make PTU reservations a strong candidate for cost savings of 30-60%.',
+          title: 'PTU reservations are a strong candidate',
+          summary: 'Your spending level and consistent usage pattern make PTU reservations worth comparing against PAYGO.',
           reasoning: [
             'Consistent usage means high PTU utilization (key to ROI)',
-            'Monthly or 1-year reservations offer 64-70% off on-demand rates',
+            'Reservations cost less than hourly PTU: about 64% less monthly and 70% less for 1 year (Global)',
             'Let\'s calculate your exact savings with the full calculator',
           ],
           showCalculator: true,
-          savings: '30-60%',
         };
       }
       return {
@@ -110,7 +107,6 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
           'This avoids paying for idle PTU capacity during low periods',
         ],
         showCalculator: true,
-        savings: '20-40%',
       };
     }
 
@@ -119,16 +115,15 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
       return {
         type: 'ptu-strong',
         confidence: 'high',
-        title: 'PTU reservations will save you thousands per month',
-        summary: 'At your spending level, PTU with yearly reservations can reduce costs by 50-70%. This calculator will help you size correctly.',
+        title: 'PTU reservations are worth modeling at your volume',
+        summary: 'At this spending level a 1-year PTU reservation often competes with PAYGO. The result depends on your model, output share and utilization, so size it here first.',
         reasoning: [
-          'High volume is exactly where PTU shines — bulk pricing wins',
-          '1-year reservations offer the deepest discounts (~70% off on-demand)',
-          'Even with some underutilization, PTU likely beats PAYGO at this scale',
+          'PTU has a fixed cost, so high and steady volume is where it pays off',
+          '1-year reservations have the lowest PTU rate (about 70% below hourly PTU on Global)',
+          'Low utilization can still make PAYGO cheaper at this scale',
           'Consider splitting across models if you use multiple',
         ],
         showCalculator: true,
-        savings: '50-70%',
       };
     }
 
@@ -144,7 +139,6 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
         'The calculator supports both precise data (KQL) and rough estimates',
       ],
       showCalculator: true,
-      savings: null,
     };
   };
 
@@ -212,7 +206,7 @@ const WelcomeStep = ({ onNext, onSkip }) => (
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-6 space-y-4">
         <p className="text-gray-700 text-center">
           Azure OpenAI offers different pricing models. Choosing the right one 
-          can save you <span className="font-bold text-blue-700">30-70% on your monthly bill</span>.
+          can <span className="font-bold text-blue-700">change your monthly bill significantly</span>.
         </p>
         <p className="text-gray-600 text-center text-sm">
           We'll ask a few quick questions about your usage to recommend the best option.
@@ -658,11 +652,6 @@ const ResultStep = ({ recommendation, answers, onComplete, onBack }) => {
         <CardTitle className="text-2xl text-gray-800">
           {recommendation.title}
         </CardTitle>
-        {recommendation.savings && (
-          <Badge className={`${classes.badge} mt-2 text-sm px-3 py-1`}>
-            Potential savings: {recommendation.savings}
-          </Badge>
-        )}
       </CardHeader>
       <CardContent className="space-y-6">
         <p className="text-center text-gray-600 text-lg">

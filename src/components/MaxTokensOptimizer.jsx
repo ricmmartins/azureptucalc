@@ -10,11 +10,17 @@ import { Slider } from './ui/slider';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Gauge, Info, Layers3, Sparkles, TrendingUp, Zap } from 'lucide-react';
 import ptuModels from '../ptu_supported_models.json';
+import enhancedModelConfig from '../enhanced_model_config.json';
+import { requestWeight } from '../ptuSizing.js';
 
 const MODEL_OPTIONS = Object.fromEntries(
   Object.entries(ptuModels.ptu_supported_models).map(([id, model]) => [
     id,
-    { label: model.name, throughputPerPTU: model.throughput_per_ptu },
+    {
+      label: model.name,
+      throughputPerPTU: model.throughput_per_ptu,
+      outputWeight: enhancedModelConfig.models[id].output_weight
+    },
   ]),
 );
 
@@ -29,7 +35,7 @@ const DEFAULTS = {
   maxTokens: 4096,
   actualOutputTokens: 200,
   ptuCount: 50,
-  model: 'gpt-5.6-luna'
+  model: 'gpt-6-sol'
 };
 
 const BUFFER_RATIO = 0.2;
@@ -195,23 +201,25 @@ export const MaxTokensOptimizer = ({
     return MODEL_OPTIONS[localModel]?.throughputPerPTU || MODEL_OPTIONS[DEFAULTS.model].throughputPerPTU;
   }, [localModel, throughputPerPTU]);
 
+  const outputWeight = MODEL_OPTIONS[localModel]?.outputWeight ?? 1;
+
   const calculations = useMemo(() => {
     const totalCapacityTPM = localPtuCount * effectiveThroughputPerPTU;
-    const reservedPerRequest = promptTokens + maxTokens;
-    const actualPerRequest = promptTokens + actualOutputTokens;
-    const estimatedConcurrency = Math.floor(totalCapacityTPM / Math.max(1, reservedPerRequest));
-    const optimalConcurrency = Math.floor(totalCapacityTPM / Math.max(1, actualPerRequest));
+    const reservedPerRequest = requestWeight(promptTokens, maxTokens, outputWeight);
+    const actualPerRequest = requestWeight(promptTokens, actualOutputTokens, outputWeight);
+    const currentRPM = Math.floor(totalCapacityTPM / Math.max(1, reservedPerRequest));
+    const optimalRPM = Math.floor(totalCapacityTPM / Math.max(1, actualPerRequest));
     const wastedCapacityPercent = maxTokens > 0
       ? Math.max(0, ((maxTokens - actualOutputTokens) / maxTokens) * 100)
       : 0;
-    const concurrencyGain = Math.max(0, optimalConcurrency - estimatedConcurrency);
+    const rpmGain = Math.max(0, optimalRPM - currentRPM);
     const bufferTokens = Math.max(MIN_BUFFER, Math.ceil(actualOutputTokens * BUFFER_RATIO));
     const recommendedMaxTokens = Math.max(
       actualOutputTokens,
       Math.min(maxTokens, actualOutputTokens + bufferTokens)
     );
-    const recommendedConcurrency = Math.floor(
-      totalCapacityTPM / Math.max(1, promptTokens + recommendedMaxTokens)
+    const recommendedRPM = Math.floor(
+      totalCapacityTPM / Math.max(1, requestWeight(promptTokens, recommendedMaxTokens, outputWeight))
     );
     const actualUtilizationPercent = (actualPerRequest / Math.max(1, reservedPerRequest)) * 100;
     const requestSharePercent = totalCapacityTPM > 0
@@ -222,23 +230,23 @@ export const MaxTokensOptimizer = ({
       totalCapacityTPM,
       reservedPerRequest,
       actualPerRequest,
-      estimatedConcurrency,
-      optimalConcurrency,
+      currentRPM,
+      optimalRPM,
       wastedCapacityPercent,
-      concurrencyGain,
+      rpmGain,
       bufferTokens,
       recommendedMaxTokens,
-      recommendedConcurrency,
+      recommendedRPM,
       actualUtilizationPercent,
       requestSharePercent
     };
-  }, [actualOutputTokens, effectiveThroughputPerPTU, localPtuCount, maxTokens, promptTokens]);
+  }, [actualOutputTokens, effectiveThroughputPerPTU, localPtuCount, maxTokens, outputWeight, promptTokens]);
 
   const modelLocked = Boolean(selectedModel) || typeof throughputPerPTU === 'number';
   const currentModelLabel = MODEL_OPTIONS[localModel]?.label || localModel;
   const wasteTokens = Math.max(0, calculations.reservedPerRequest - calculations.actualPerRequest);
-  const concurrencyMultiplier = calculations.estimatedConcurrency > 0
-    ? calculations.recommendedConcurrency / calculations.estimatedConcurrency
+  const rpmMultiplier = calculations.currentRPM > 0
+    ? calculations.recommendedRPM / calculations.currentRPM
     : 0;
   const showRecommendation = calculations.recommendedMaxTokens < maxTokens;
   const showHighRiskWarning = calculations.requestSharePercent > 80;
@@ -277,10 +285,10 @@ export const MaxTokensOptimizer = ({
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Gauge className="h-5 w-5 text-primary" />
-                <CardTitle className="text-xl">Max Tokens &amp; Concurrency Estimator</CardTitle>
+                <CardTitle className="text-xl">Max Tokens &amp; Request Rate Estimator</CardTitle>
               </div>
               <CardDescription className="max-w-3xl">
-                PTUs use a leaky-bucket reservation model. Every request reserves prompt tokens plus max_tokens up front, so oversized limits shrink concurrency and trigger avoidable 429s.
+                PTUs use a leaky-bucket reservation model. Every request reserves its prompt tokens plus max_tokens up front, with output tokens counted at the model's weight ({outputWeight}×), so oversized limits lower the request rate you can sustain and trigger avoidable 429s.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -293,26 +301,26 @@ export const MaxTokensOptimizer = ({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <MetricCard
-          title="Estimated Concurrent Requests"
-          description="What fits today with the current max_tokens reservation."
-          value={calculations.estimatedConcurrency}
+          title="Requests per Minute Today"
+          description="Sustained rate with the current max_tokens reservation."
+          value={calculations.currentRPM}
           icon={Layers3}
           tone="current"
           badge={
             <Badge variant="outline">
-              Reserved/request: {formatNumber(calculations.reservedPerRequest)} tokens
+              Reserved/request: {formatNumber(calculations.reservedPerRequest)} weighted tokens
             </Badge>
           }
         />
         <MetricCard
-          title="Optimal Concurrent Requests"
-          description="Best-case concurrency if max_tokens matches observed output."
-          value={calculations.optimalConcurrency}
+          title="Best-Case Requests per Minute"
+          description="Sustained rate if max_tokens matches observed output."
+          value={calculations.optimalRPM}
           icon={TrendingUp}
           tone="optimal"
           badge={
             <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
-              +{formatNumber(calculations.concurrencyGain)} concurrent requests
+              +{formatNumber(calculations.rpmGain)} requests/min
             </Badge>
           }
         />
@@ -324,7 +332,7 @@ export const MaxTokensOptimizer = ({
           tone="accent"
           badge={
             <Badge variant="outline">
-              Waste/request: {formatNumber(wasteTokens)} tokens
+              Waste/request: {formatNumber(wasteTokens)} weighted tokens
             </Badge>
           }
         />
@@ -414,7 +422,7 @@ export const MaxTokensOptimizer = ({
             <div className="rounded-xl border border-emerald-200 bg-white/80 p-4 text-sm text-emerald-950">
               {showRecommendation ? (
                 <p className="font-medium">
-                  Reducing max_tokens from {formatNumber(maxTokens)} → {formatNumber(calculations.recommendedMaxTokens)} unlocks {formatMultiplier(concurrencyMultiplier)} more concurrency.
+                  Reducing max_tokens from {formatNumber(maxTokens)} → {formatNumber(calculations.recommendedMaxTokens)} unlocks {formatMultiplier(rpmMultiplier)} more requests per minute.
                 </p>
               ) : (
                 <p className="font-medium">
@@ -432,10 +440,10 @@ export const MaxTokensOptimizer = ({
                 </p>
               </div>
               <div className="rounded-lg border bg-background p-3">
-                <p className="text-muted-foreground">Concurrency with that target</p>
-                <p className="mt-1 text-2xl font-semibold">{formatNumber(calculations.recommendedConcurrency)}</p>
+                <p className="text-muted-foreground">Requests per minute with that target</p>
+                <p className="mt-1 text-2xl font-semibold">{formatNumber(calculations.recommendedRPM)}</p>
                 <p className="text-xs text-muted-foreground">
-                  vs {formatNumber(calculations.estimatedConcurrency)} today
+                  vs {formatNumber(calculations.currentRPM)} today
                 </p>
               </div>
             </div>
@@ -469,7 +477,7 @@ export const MaxTokensOptimizer = ({
           <CardHeader>
             <CardTitle>Reservation footprint per request</CardTitle>
             <CardDescription>
-              Green is useful work. Amber is max_tokens headroom that still blocks concurrency.
+              Green is useful work. Amber is max_tokens headroom that still blocks other requests.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -486,13 +494,13 @@ export const MaxTokensOptimizer = ({
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div className="rounded-lg bg-emerald-50 p-3">
-                <p className="text-sm font-medium text-emerald-900">Actual tokens used</p>
+                <p className="text-sm font-medium text-emerald-900">Weighted tokens used</p>
                 <p className="mt-1 text-2xl font-semibold text-emerald-950">
                   {formatNumber(calculations.actualPerRequest)}
                 </p>
               </div>
               <div className="rounded-lg bg-amber-50 p-3">
-                <p className="text-sm font-medium text-amber-900">Reserved but unused</p>
+                <p className="text-sm font-medium text-amber-900">Reserved but unused (weighted)</p>
                 <p className="mt-1 text-2xl font-semibold text-amber-950">
                   {formatNumber(wasteTokens)}
                 </p>
@@ -537,7 +545,7 @@ export const MaxTokensOptimizer = ({
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <p className="font-medium">Healthy headroom</p>
                 <p className="text-muted-foreground">
-                  More requests can fit concurrently before the PTU bucket fills up.
+                  More requests can fit before the PTU bucket fills up.
                 </p>
               </div>
             )}
@@ -561,9 +569,9 @@ export const MaxTokensOptimizer = ({
               </p>
             </div>
             <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-              <p className="font-medium">The system reserves prompt_tokens + max_tokens per request.</p>
+              <p className="font-medium">The system reserves prompt_tokens + (output weight × max_tokens) per request.</p>
               <p className="mt-2 text-muted-foreground">
-                The reservation happens before tokens are generated, so max_tokens acts like an up-front concurrency tax.
+                The reservation happens before tokens are generated, so max_tokens acts like an up-front capacity tax.
               </p>
             </div>
             <div className="rounded-lg border bg-muted/30 p-4 text-sm">

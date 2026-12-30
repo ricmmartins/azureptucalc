@@ -2,7 +2,49 @@
 
 All notable changes to the Microsoft Foundry PTU Calculator are documented in this file.
 
-## [Unreleased] - 2026-10-15
+## [Unreleased] - 2026-12-30
+
+### Added
+- **Eight GPT-6 models** with official PTU sizing and PAYGO prices: `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, and `gpt-6-astra`. The selector now lists 21 models.
+- GPT-6 cached-input weight in PTU sizing: a cached token consumes 0.1 of an input token on GPT-6 and 0.05 from GPT-6.1 on. Up to GPT-5.6 it still consumes nothing.
+- Priority prices for `gpt-6-sol` (Global $4/$20, US Data Zone $4.40/$22), and North Europe for GPT-5.5, GPT-5.4, and GPT-5.4 Mini.
+- Provisioned availability per region, model, and deployment type, with a warning when the selected combination isn't listed on Microsoft Learn. It replaces a hand-written region map that disagreed with the official tables.
+- Scheduled retirement date next to the model selector, when Microsoft publishes one.
+- `src/modelCatalog.test.js`, which compares every catalog with the official sizing table.
+
+### Changed
+- Default model is now GPT-6 Sol. It was GPT-4o Mini, which had already been removed from the selector and showed as "UNKNOWN MODEL".
+- When P99 TPM is entered, PTUs are sized for the higher of average and P99, the same rule as `RecommendedPTU` in the KQL query. Without an explicit base, spillover reserves for the average.
+- Estimated spillover overflow is capped at the total monthly traffic.
+- PAYGO rates now live only in `corrected_pricing_data.json`. Two other hard-coded copies were removed.
+- Regional PAYGO for GPT-5.x is now shown as unavailable. The previous values were copies of the Data Zone rate: Azure publishes no Regional meter for these models. Enter your own rate in Custom Pricing to compare.
+- The onboarding wizard no longer promises 30-70% savings. That figure is the discount of a reservation over hourly PTU, not over PAYGO.
+- The max_tokens tool now reports requests per minute. It called that number "concurrent requests".
+
+### Fixed
+- **Prices:** GPT-5.4 output is $15, not $10. GPT-5.3 Codex and GPT-5.2 Codex are $1.75/$14 and GPT-5.1 Codex is $1.25/$10, not $2.50/$10. GPT-5.6 Sol is $4/$20 (Priority $8/$40), not $5/$30 ($10/$60). GPT-5.6 Terra has a Data Zone price ($2.20/$13.20).
+- **Live prices:** the API lookup returned no complete PAYGO quote for most models, and for others it could pick another model's meter (GPT-4o came back with the price of its May 2024 version). The parser was rewritten around real meter names. The page also reported "Pricing Validated" when no live PAYGO price had been found.
+- **Double output weighting:** AvgTPM and P99TPM from the KQL query already include the output weight, and the calculator applied it again, overstating PTUs and spillover. At a 50/50 mix and weight 8, the PTU estimate was 4.5 times too high.
+- **Cached input:** the cache hit rate lowered PTU sizing but not PAYGO cost, favoring PTU. Both sides now use it.
+- **Minimums:** GPT-5.6 Regional starts at 15 PTUs with increments of 5, not 50/50. GPT-5 Mini Regional starts at 25, not 50.
+- The Right-Size Wizard and the max_tokens tool ignored the output weight, and the wizard used the same minimum for every model.
+- The Throttling Advisor used sample traffic when no TPM had been entered.
+- Break-even utilization was understated when the PTU count entered by hand was smaller than the workload.
+- Ctrl/Cmd+R reloads the page again. The app had taken over the shortcut.
+- A saved session pointing to a model or region no longer in the catalog falls back to the default.
+- Average TPM and P99 TPM labels are now linked to their fields.
+- README showed a KQL query without output weighting and with a placeholder divisor of 50,000 TPM/PTU.
+
+### Removed
+- `o3`, retired by Microsoft on November 19, 2026, along with leftover data for `o1`, `o3-mini`, and `o4-mini`.
+
+### Notes
+- Recalculate previous analyses for the models and inputs above.
+- `gpt-6.1-terra` has official sizing and prices, but no region lists it for provisioned deployments yet. The calculator says so.
+- Not covered: long-context billing, cache writes, and the image, Llama, DeepSeek, and Fireworks models that also support PTU.
+- Sources, reviewed December 30, 2026: [PTU sizing](https://learn.microsoft.com/azure/foundry/openai/how-to/provisioned-throughput-sizing), [region availability](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability), [Priority processing](https://learn.microsoft.com/azure/foundry/openai/concepts/priority-processing), and the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
+
+## 2026-10-15
 
 ### Fixed
 - When the live API returned no reservation rates, the calculator used hourly x 730 as the monthly reservation ($730 instead of $260 per Global PTU) and an estimated yearly price that was wrong for Regional. Missing reservation rates now fall back to the published prices, field by field. The wrong value also fed cost comparisons, break-even, and recommendations.

@@ -50,8 +50,8 @@ At the end, you get a **clear recommendation** with:
 
 ### 1. Select Your Model, Region, and Deployment Type
 
-- **Model:** Choose from 14 current PTU models, including GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.1, GPT-5, GPT-5 Mini, and o3
-- **Region:** Select your Azure region (30+ supported)
+- **Model:** Choose from 21 current PTU models: GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, and GPT-5 Mini
+- **Region:** Select your Azure region (29 commercial, 2 US Government). A warning appears when Microsoft doesn't list the model for that region and deployment type
 - **Deployment Type:**
   - **Global** - multi-region, lowest PTU cost ($1.00/PTU/hr base)
   - **Data Zone** - EU/US data residency ($1.10/PTU/hr)
@@ -61,17 +61,23 @@ Pricing updates automatically when you change any of these selections.
 
 #### PAYGO price scope and missing rates
 
-GPT-5.6 estimates use **short-context standard PAYGO list prices in USD per million tokens**, verified against the [Azure pricing page](https://azure.microsoft.com/en-us/pricing/details/azure-openai/) on September 18, 2026:
+Estimates use **short-context standard PAYGO list prices in USD per million tokens**, read from the [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) on December 30, 2026. Newest models:
 
-| Model | Global input / output | Data Zone input / output |
+| Model | Global input / cached / output | Data Zone input / cached / output |
 | --- | --- | --- |
-| GPT-5.6 Sol | $5 / $30 | $5.50 / $33 |
-| GPT-5.6 Terra | $2 / $12 | Not available |
-| GPT-5.6 Luna | $0.20 / $1.20 | $0.22 / $1.32 |
+| GPT-6.3 Astra, GPT-6.2 Astra | $8 / $0.40 / $40 | $8.80 / $0.44 / $44 |
+| GPT-6.2 Sol, GPT-6.1 Sol | $2 / $0.10 / $10 | $2.20 / $0.11 / $11 |
+| GPT-6.1 Terra | $1 / $0.05 / $5 | $1.10 / $0.055 / $5.50 |
+| GPT-6 Astra | $10 / $1 / $50 | $11 / $1.10 / $55 |
+| GPT-6 Sol | $2 / $0.20 / $10 | $2.20 / $0.22 / $11 |
+| GPT-6 Luna | $0.10 / $0.01 / $0.50 | $0.11 / $0.011 / $0.55 |
+| GPT-5.6 Sol | $4 / $0.40 / $20 | $4.40 / $0.44 / $22 |
+| GPT-5.6 Terra | $2 / $0.20 / $12 | $2.20 / $0.22 / $13.20 |
+| GPT-5.6 Luna | $0.20 / $0.02 / $1.20 | $0.22 / $0.022 / $1.32 |
 
-The table above is the **Standard** baseline. Long-context, cached-input, and cache-write billing are not included. Selecting a Priority share uses separate verified published Priority prices. The cache-rate control adjusts PTU capacity utilization, not PAYGO billing discounts.
+Data Zone prices were read in East US 2; a live quote replaces them when the selected region charges something else. Long-context and cache-write billing are not included. Selecting a Priority share uses separate published Priority prices. The cache-rate control lowers both PTU sizing and the PAYGO input cost.
 
-Prices are never borrowed from another model or deployment, and Priority prices are never estimated by applying an arbitrary premium. Missing or unsupported prices block the relevant calculation, not PTU sizing; the calculator does not silently reset either selected share. For missing **Standard** prices (including unlisted GPT-5.6 Regional rates), enter verified input and output prices under **Use Custom Pricing**. This does not make an unsupported Priority scenario available. Custom values are labeled **Custom**, not official.
+Prices are never borrowed from another model or deployment, and Priority prices are never estimated by applying an arbitrary premium. Missing or unsupported prices block the relevant calculation, not PTU sizing; the calculator does not silently reset either selected share. For missing **Standard** prices (including Regional rates for GPT-5 and later, which Azure doesn't publish), enter verified input and output prices under **Use Custom Pricing**. This does not make an unsupported Priority scenario available. Custom values are labeled **Custom**, not official.
 
 #### Choose the processing scenario
 
@@ -85,15 +91,16 @@ Set the **Priority token share** and indicate whether the workload is **latency-
 
 These controls affect token costs and recommendation qualifications, **not PTU throughput, output weighting, minimums, increments, or sizing**.
 
-Recalculate older GPT-5.6 financial analyses: missing prices previously fell back to GPT-4o Mini's $0.15/$0.60, understating PAYGO costs.
+Recalculate analyses made before December 30, 2026: see the [changelog](../CHANGELOG.md) for the prices and formulas that changed.
 
 ### 2. Input Your Usage Data
 
 #### Method A: KQL / TPM Input (Recommended)
 Run the built-in KQL query in Azure Monitor Log Analytics, then enter:
-- **AvgTPM** - average tokens per minute
-- **P99TPM** - 99th percentile (burst patterns)
-- **MaxTPM** - absolute peak usage
+- **AvgInputTPM, AvgOutputTPM** - average input and output, the most accurate option
+- **AvgTPM** - average tokens per minute, already output-weighted by the query
+- **P99TPM** - 99th percentile, output-weighted. When present, PTUs are sized for the higher of average and P99
+- **MaxTPM** - absolute peak usage, output-weighted
 - **AvgPTU, P99PTU, MaxPTU, RecommendedPTU** - optional KQL-calculated values
 
 #### Method B: Token Counts
@@ -114,7 +121,10 @@ Set the fraction of input tokens served from Azure's prompt cache (0.0-1.0):
 - **0.5** - 50% cache hits (typical with reused system prompts)
 - **0.8** - 80% cache hits (heavy prompt reuse, e.g., RAG with common prefixes)
 
-Cached tokens consume fewer PTU resources, so this reduces the effective input TPM used for PTU sizing.
+The rate affects both sides of the comparison:
+
+- **PTU:** a cached token consumes no capacity up to GPT-5.6, 0.1 of an input token on GPT-6, and 0.05 from GPT-6.1 on.
+- **PAYGO:** cached input is charged at the published cached rate, usually 5% to 10% of the input price (25% on GPT-4.1, 50% on GPT-4o).
 
 ### 3. Review Results
 
@@ -187,11 +197,11 @@ The calculator's existing P99-based monthly extrapolation is a **planning approx
 
 ## Priority Processing
 
-A pay-per-token option with model-specific latency targets, not a blanket latency SLA or guaranteed throughput promise. Availability was checked against [Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing) on **September 18, 2026**:
+A pay-per-token option with model-specific latency targets, not a blanket latency SLA or guaranteed throughput promise. Availability was checked against [Microsoft Learn](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing) on **December 30, 2026**:
 
-- **Global Standard:** GPT-5.6 Sol and Terra support is verified, alongside the documented GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.2, GPT-5.1, and GPT-4.1 models. Availability still depends on the exact region and model.
-- **Data Zone Standard:** only documented US model/region combinations are eligible. Sol/Terra Data Zone **prices exist**, but these models are omitted from the availability table; the calculator fails closed rather than treating a listed price as deployment support.
-- **Unsupported:** Regional Standard, EU Data Zone Standard, and GPT-5.6 Luna. GPT-4.1 Mini is not on the documented Priority support list.
+- **Global Standard:** GPT-6 Sol and GPT-5.6 Sol and Terra are supported, alongside the documented GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.2, GPT-5.1, and GPT-4.1 models. Availability still depends on the exact region and model.
+- **Data Zone Standard:** only documented US model/region combinations are eligible, GPT-6 Sol included. GPT-5.6 Sol/Terra Data Zone **prices exist**, but these models are omitted from the availability table; the calculator fails closed rather than treating a listed price as deployment support.
+- **Unsupported:** Regional Standard, EU Data Zone Standard, GPT-5.6 Luna, and the other GPT-6 models. GPT-4.1 Mini is not on the documented Priority support list.
 - **Pricing:** independently published model/deployment/context-specific input and output rates; no generic premium, no cross-deployment borrowing. This iteration does not model long-context billing or infer a long-context rate from the short-context quote.
 - **Downgrades:** Priority requests may be processed and billed as Standard at ramp-rate limits, peak demand, or applicable long-context limits. Monitor the response service tier and actual latency rather than assuming every requested Priority token receives Priority service.
 

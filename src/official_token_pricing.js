@@ -1,124 +1,7 @@
-// Official Azure OpenAI Token Pricing per Million Tokens (USD)
-// Updated: March 2026
-// Source: https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/
-
-export const OFFICIAL_TOKEN_PRICING = {
-  // GPT-5 Series (prices per 1M tokens from official Azure pricing page)
-  "gpt-5.5": {
-    input: 5.00,
-    output: 30.00,
-    description: "Most advanced GPT-5 series model with frontier reasoning capabilities"
-  },
-  "gpt-5.4": {
-    input: 2.50,
-    output: 10.00,
-    description: "Latest frontier model with enhanced reasoning and multimodal capabilities"
-  },
-  "gpt-5.4-mini": {
-    input: 0.75,
-    output: 4.50,
-    description: "Compact, cost-efficient GPT-5.4 for low-latency production workloads"
-  },
-  "gpt-5.3-codex": {
-    input: 2.50,
-    output: 10.00,
-    description: "Codex model optimized for code generation"
-  },
-  "gpt-5.2": {
-    input: 1.75,
-    output: 14.00,
-    description: "Advanced reasoning model with agentic capabilities"
-  },
-  "gpt-5.2-codex": {
-    input: 2.50,
-    output: 10.00,
-    description: "Codex variant of GPT-5.2 for code tasks"
-  },
-  "gpt-5.1": {
-    input: 1.25,
-    output: 10.00,
-    description: "Enhanced GPT-5 with improved reasoning and problem-solving"
-  },
-  "gpt-5.1-codex": {
-    input: 2.50,
-    output: 10.00,
-    description: "Codex variant of GPT-5.1 for code tasks"
-  },
-  "gpt-5": {
-    input: 1.25,
-    output: 10.00,
-    description: "Advanced reasoning model for coding and agentic tasks"
-  },
-  "gpt-5-mini": {
-    input: 0.25,
-    output: 2.00,
-    description: "Faster, cost-efficient version of GPT-5"
-  },
-
-  // GPT-4.1 Series
-  "gpt-4.1": {
-    input: 2.00,
-    output: 8.00,
-    description: "Low-latency model with strong coding and instruction-following"
-  },
-  "gpt-4.1-mini": {
-    input: 0.40,
-    output: 1.60,
-    description: "Cost-efficient variant of GPT-4.1"
-  },
-  "gpt-4.1-nano": {
-    input: 0.10,
-    output: 0.40,
-    description: "Fastest and most affordable GPT-4.1 variant"
-  },
-
-  // Reasoning Models (o-series)
-  "o3": {
-    input: 2.00,
-    output: 8.00,
-    description: "Advanced reasoning model for complex problem-solving"
-  },
-  "o4-mini": {
-    input: 1.10,
-    output: 4.40,
-    description: "Cost-efficient reasoning model"
-  },
-  "o3-mini": {
-    input: 1.10,
-    output: 4.40,
-    description: "Smaller, efficient reasoning model"
-  },
-  "o1": {
-    input: 15.00,
-    output: 60.00,
-    description: "First-generation reasoning model"
-  },
-
-  // GPT-4o Series (previous generation)
-  "gpt-4o": {
-    input: 2.50,
-    output: 10.00,
-    description: "Multimodal model with text and image capabilities"
-  },
-  "gpt-4o-mini": {
-    input: 0.15,
-    output: 0.60,
-    description: "Smaller, faster version of GPT-4o"
-  }
-};
-
-// Auto-populate OFFICIAL_TOKEN_PRICING with any PAYGO rates present in corrected_pricing_data.json
+// Official Azure OpenAI Token Pricing per Million Tokens (USD).
+// Every rate lives in corrected_pricing_data.json, read from the Azure Retail Prices API
+// on each model's paygoVerifiedAt date. Don't add a second price table here.
 import correctedPricingData from './corrected_pricing_data.json';
-
-for (const [modelId, modelData] of Object.entries(correctedPricingData.models || {})) {
-  const paygo = modelData.paygo?.global;
-  if (!OFFICIAL_TOKEN_PRICING[modelId] && hasTokenPricing(paygo)) {
-    OFFICIAL_TOKEN_PRICING[modelId] = {
-      ...paygo,
-      description: modelData.displayName || modelId
-    };
-  }
-}
 
 export function hasTokenPricing(pricing) {
   return Number.isFinite(pricing?.input) && pricing.input >= 0
@@ -127,8 +10,7 @@ export function hasTokenPricing(pricing) {
 
 export function getTokenPricing(modelName, deploymentType = 'global') {
   const correctedModel = correctedPricingData.models?.[modelName];
-  const pricing = correctedModel?.paygo?.[deploymentType]
-    ?? (deploymentType === 'global' ? OFFICIAL_TOKEN_PRICING[modelName] : null);
+  const pricing = correctedModel?.paygo?.[deploymentType];
   const metadata = {
     model: modelName,
     deployment: deploymentType,
@@ -151,9 +33,23 @@ export function resolveTokenPricing(modelName, deploymentType, livePricing) {
   if (livePricing?.source === 'live' && livePricing.model === modelName
       && livePricing.deployment === deploymentType && contextMatches
       && hasTokenPricing(live) && live.input > 0 && live.output > 0) {
-    return { ...published, ...live, available: true, source: 'live', isFallback: false };
+    return {
+      ...published, ...live,
+      cachedInput: live.cachedInput > 0 ? live.cachedInput : null,
+      available: true, source: 'live', isFallback: false
+    };
   }
   return published;
+}
+
+/**
+ * Price of a cached input token as a share of the uncached price, or null when
+ * no cached rate is published. Priority keeps the Standard ratio for every model
+ * with both meters, so one ratio serves both tiers and custom rates.
+ */
+export function getCachedInputRatio(modelName, deploymentType = 'global') {
+  const { input, cachedInput } = getTokenPricing(modelName, deploymentType);
+  return input > 0 && cachedInput > 0 ? cachedInput / input : null;
 }
 
 // Function to calculate PAYG cost based on token usage

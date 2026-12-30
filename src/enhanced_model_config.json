@@ -1,5 +1,215 @@
 {
   "models": {
+    "gpt-6.3-astra": {
+      "name": "GPT-6.3 Astra",
+      "description": "GPT-6.3 Astra reasoning model",
+      "throughput_per_ptu": 750,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.05,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": false
+        }
+      }
+    },
+    "gpt-6.2-sol": {
+      "name": "GPT-6.2 Sol",
+      "description": "GPT-6.2 Sol reasoning model",
+      "throughput_per_ptu": 2950,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.05,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": false
+        }
+      }
+    },
+    "gpt-6.2-astra": {
+      "name": "GPT-6.2 Astra",
+      "description": "GPT-6.2 Astra reasoning model",
+      "throughput_per_ptu": 750,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.05,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": false
+        }
+      }
+    },
+    "gpt-6.1-sol": {
+      "name": "GPT-6.1 Sol",
+      "description": "GPT-6.1 Sol reasoning model",
+      "throughput_per_ptu": 3000,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.05,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": false
+        }
+      }
+    },
+    "gpt-6.1-terra": {
+      "name": "GPT-6.1 Terra",
+      "description": "GPT-6.1 Terra reasoning model",
+      "throughput_per_ptu": 5950,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.05,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": false
+        }
+      }
+    },
+    "gpt-6-sol": {
+      "name": "GPT-6 Sol",
+      "description": "GPT-6 Sol reasoning model",
+      "throughput_per_ptu": 3000,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.1,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        }
+      },
+      "retirement_date": "2028-03-11"
+    },
+    "gpt-6-luna": {
+      "name": "GPT-6 Luna",
+      "description": "GPT-6 Luna reasoning model",
+      "throughput_per_ptu": 59400,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.1,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        }
+      },
+      "retirement_date": "2028-03-11"
+    },
+    "gpt-6-astra": {
+      "name": "GPT-6 Astra",
+      "description": "GPT-6 Astra reasoning model",
+      "throughput_per_ptu": 600,
+      "output_weight": 5,
+      "output_weight_source": "ms_learn",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "cached_input_weight": 0.1,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": false
+        }
+      }
+    },
     "gpt-5.6-sol": {
       "name": "GPT-5.6 Sol",
       "description": "GPT-5.6 reasoning model with text and image processing",
@@ -8,11 +218,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        }
       },
-      "regions": []
+      "cached_input_weight": 0,
+      "retirement_date": "2028-01-11"
     },
     "gpt-5.6-terra": {
       "name": "GPT-5.6 Terra",
@@ -22,11 +245,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        }
       },
-      "regions": []
+      "cached_input_weight": 0,
+      "retirement_date": "2028-01-11"
     },
     "gpt-5.6-luna": {
       "name": "GPT-5.6 Luna",
@@ -36,11 +272,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        }
       },
-      "regions": []
+      "cached_input_weight": 0,
+      "retirement_date": "2028-01-11"
     },
     "gpt-5.5": {
       "name": "GPT-5.5",
@@ -50,11 +299,23 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus2", "southcentralus", "swedencentral"]
+      "cached_input_weight": 0
     },
     "gpt-5.4": {
       "name": "GPT-5.4",
@@ -64,11 +325,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus2", "polandcentral", "southcentralus", "swedencentral"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-09-02"
     },
     "gpt-5.4-mini": {
       "name": "GPT-5.4 Mini",
@@ -78,11 +352,23 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": true
+        }
       },
-      "regions": ["eastus2", "polandcentral", "southcentralus", "swedencentral"]
+      "cached_input_weight": 0
     },
     "gpt-5.3-codex": {
       "name": "GPT-5.3 Codex",
@@ -92,11 +378,23 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral"]
+      "cached_input_weight": 0
     },
     "gpt-5.2": {
       "name": "GPT-5.2",
@@ -106,11 +404,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-06-08"
     },
     "gpt-5.2-codex": {
       "name": "GPT-5.2 Codex",
@@ -120,11 +431,23 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": false
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": false
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral"]
+      "cached_input_weight": 0
     },
     "gpt-5.1": {
       "name": "GPT-5.1",
@@ -134,11 +457,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-07-13"
     },
     "gpt-5.1-codex": {
       "name": "GPT-5.1 Codex",
@@ -148,11 +484,23 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": false
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral"]
+      "cached_input_weight": 0
     },
     "gpt-5": {
       "name": "GPT-5",
@@ -162,11 +510,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-02-09"
     },
     "gpt-5-mini": {
       "name": "GPT-5 Mini",
@@ -176,11 +537,24 @@
       "output_weight_source": "price_ratio",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-07-13"
     },
     "gpt-4.1": {
       "name": "GPT-4.1",
@@ -190,11 +564,24 @@
       "output_weight_source": "ms_learn",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-04-14"
     },
     "gpt-4.1-mini": {
       "name": "GPT-4.1 Mini",
@@ -204,11 +591,24 @@
       "output_weight_source": "price_ratio",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-04-14"
     },
     "gpt-4.1-nano": {
       "name": "GPT-4.1 Nano",
@@ -218,11 +618,24 @@
       "output_weight_source": "price_ratio",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-04-14"
     },
     "gpt-4o": {
       "name": "GPT-4o",
@@ -232,11 +645,24 @@
       "output_weight_source": "price_ratio_estimated",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-04-14"
     },
     "gpt-4o-mini": {
       "name": "GPT-4o Mini",
@@ -246,67 +672,24 @@
       "output_weight_source": "price_ratio_estimated",
       "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25,
+          "available": true
+        }
       },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
-    },
-    "o3": {
-      "name": "o3",
-      "description": "Advanced reasoning model with enhanced problem-solving capabilities",
-      "throughput_per_ptu": 3000,
-      "output_weight": 4,
-      "output_weight_source": "price_ratio",
-      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 50, "increment": 50, "available": true }
-      },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
-    },
-    "o4-mini": {
-      "name": "o4 Mini",
-      "description": "Compact reasoning model optimized for efficient problem solving",
-      "throughput_per_ptu": 5400,
-      "output_weight": 4,
-      "output_weight_source": "price_ratio",
-      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
-      },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
-    },
-    "o1": {
-      "name": "o1",
-      "description": "Reasoning-focused model for complex problem solving (previous generation)",
-      "throughput_per_ptu": 230,
-      "output_weight": 4,
-      "output_weight_source": "price_ratio_estimated",
-      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
-      },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
-    },
-    "o3-mini": {
-      "name": "o3 Mini",
-      "description": "Compact reasoning model for efficient problem solving (previous generation)",
-      "throughput_per_ptu": 2500,
-      "output_weight": 4,
-      "output_weight_source": "price_ratio_estimated",
-      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5, "available": true },
-        "dataZone": { "min_ptu": 15, "increment": 5, "available": true },
-        "regional": { "min_ptu": 25, "increment": 25, "available": true }
-      },
-      "regions": ["eastus", "eastus2", "westus", "westus3", "northcentralus", "southcentralus", "swedencentral", "westeurope"]
+      "cached_input_weight": 0,
+      "retirement_date": "2027-04-14"
     }
   },
   "deployment_types": {
@@ -327,13 +710,69 @@
     }
   },
   "regions": {
-    "eastus": { "name": "East US", "available_deployments": ["global", "dataZone", "regional"] },
-    "eastus2": { "name": "East US 2", "available_deployments": ["global", "dataZone", "regional"] },
-    "westus": { "name": "West US", "available_deployments": ["global", "dataZone", "regional"] },
-    "westus3": { "name": "West US 3", "available_deployments": ["global", "dataZone", "regional"] },
-    "northcentralus": { "name": "North Central US", "available_deployments": ["global", "dataZone", "regional"] },
-    "southcentralus": { "name": "South Central US", "available_deployments": ["global", "dataZone", "regional"] },
-    "swedencentral": { "name": "Sweden Central", "available_deployments": ["global", "dataZone", "regional"] },
-    "westeurope": { "name": "West Europe", "available_deployments": ["global", "dataZone", "regional"] }
+    "eastus": {
+      "name": "East US",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "eastus2": {
+      "name": "East US 2",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "westus": {
+      "name": "West US",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "westus3": {
+      "name": "West US 3",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "northcentralus": {
+      "name": "North Central US",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "southcentralus": {
+      "name": "South Central US",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "swedencentral": {
+      "name": "Sweden Central",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    },
+    "westeurope": {
+      "name": "West Europe",
+      "available_deployments": [
+        "global",
+        "dataZone",
+        "regional"
+      ]
+    }
   }
 }

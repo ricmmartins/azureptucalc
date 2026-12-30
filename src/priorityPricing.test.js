@@ -5,7 +5,8 @@ const pricingUrl = 'https://azure.microsoft.com/en-us/pricing/details/azure-open
 const availabilityUrl = 'https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing';
 
 const publishedRates = [
-  ['gpt-5.6-sol', 'global', 10, 60],
+  ['gpt-6-sol', 'global', 4, 20],
+  ['gpt-5.6-sol', 'global', 8, 40],
   ['gpt-5.6-terra', 'global', 4, 24],
   ['gpt-5.5', 'global', 12.5, 75],
   ['gpt-5.4', 'global', 5, 30],
@@ -13,6 +14,7 @@ const publishedRates = [
   ['gpt-5.2', 'global', 3.5, 28],
   ['gpt-5.1', 'global', 2.5, 20],
   ['gpt-4.1', 'global', 3.5, 14],
+  ['gpt-6-sol', 'dataZone', 4.4, 22],
   ['gpt-5.5', 'dataZone', 13.75, 82.5],
   ['gpt-5.4', 'dataZone', 5.5, 33],
   ['gpt-5.4-mini', 'dataZone', 1.65, 9.9],
@@ -22,11 +24,11 @@ const publishedRates = [
 ];
 
 describe('verified deployment-specific Priority pricing', () => {
-  it.each(publishedRates)('%s %s matches the rendered official USD table', (model, deployment, input, output) => {
+  it.each(publishedRates)('%s %s matches the published USD rate', (model, deployment, input, output) => {
     expect(getPriorityPricing(model, deployment, 'eastus2')).toEqual({
       model, deployment, region: 'eastus2', input, output, available: true,
       context: 'short', source: 'published', sourceUrl: pricingUrl,
-      verifiedAt: '2026-09-18', reason: null,
+      verifiedAt: '2026-12-30', reason: null,
     });
   });
 
@@ -66,7 +68,10 @@ describe('verified deployment-specific Priority pricing', () => {
     ['gpt-5.5', 'dataZone', 'usgovarizona'],
     ['gpt-5.5', 'global', 'westus2'],
     ['gpt-5.5', 'dataZone', 'westus2'],
-    ['gpt-5.5', 'global', 'northeurope'],
+    ['gpt-5.2', 'global', 'northeurope'],
+    ['gpt-6-sol', 'global', 'northeurope'],
+    ['gpt-6-luna', 'global', 'eastus2'],
+    ['gpt-6.2-sol', 'global', 'eastus2'],
     ['gpt-5.5', 'global', undefined],
     ['gpt-5.5', undefined, 'eastus2'],
     ['gpt-5.5', 'unknown', 'eastus2'],
@@ -83,6 +88,11 @@ describe('verified deployment-specific Priority pricing', () => {
     });
   });
 
+  it.each(['gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini'])('accepts North Europe for %s', (model) => {
+    expect(getPriorityPricing(model, 'global', 'northeurope').available).toBe(true);
+    expect(getPriorityPricing(model, 'dataZone', 'northeurope').available).toBe(false);
+  });
+
   it.each(['gpt-5.6-sol', 'gpt-5.6-terra'])('explains conflicting Data Zone evidence for %s', (model) => {
     expect(getPriorityPricing(model, 'dataZone', 'eastus2').reason).toMatch(/Conflicting\/unconfirmed.*availability/);
   });
@@ -90,7 +100,7 @@ describe('verified deployment-specific Priority pricing', () => {
   it('returns independent quotes without exposing the rate table to mutation', () => {
     const quote = getPriorityPricing('gpt-5.6-sol', 'global', 'eastus2');
     quote.input = 0;
-    expect(getPriorityPricing('gpt-5.6-sol', 'global', 'eastus2').input).toBe(10);
+    expect(getPriorityPricing('gpt-5.6-sol', 'global', 'eastus2').input).toBe(8);
   });
 });
 
@@ -98,7 +108,9 @@ describe('mixed token-share costs', () => {
   const standardPricing = Object.freeze({
     input: 5, output: 30, available: true, source: 'published', context: 'short', sourceUrl: pricingUrl,
   });
-  const priorityPricing = Object.freeze(getPriorityPricing('gpt-5.6-sol', 'global', 'eastus2'));
+  const priorityPricing = Object.freeze({
+    ...getPriorityPricing('gpt-5.6-sol', 'global', 'eastus2'), input: 10, output: 60,
+  });
   const base = { inputMillions: 2, outputMillions: 3, priorityShare: 25, standardPricing, priorityPricing };
   const unavailableFields = {
     available: false, reason: expect.any(String), totalCost: null,
@@ -221,6 +233,20 @@ describe('mixed token-share costs', () => {
     expect(cost.totalCost).toBe(17.578125);
     expect(cost.totalTokens).toBe(0.625);
     expect(cost.effectiveCostPerMillionTokens).toBe(28.125);
+  });
+
+  it('discounts only the cached share of input, in both tiers', () => {
+    expect(calculateMixedTokenCost({ ...base, priorityShare: 0, cacheRate: 0.5, cachedInputRatio: 0.1 })).toMatchObject({
+      inputPrice: 2.75, outputPrice: 30, inputCost: 5.5, outputCost: 90,
+    });
+    expect(calculateMixedTokenCost({ ...base, priorityShare: 100, cacheRate: 0.5, cachedInputRatio: 0.1 }).inputPrice).toBe(5.5);
+    expect(calculateMixedTokenCost({ ...base, priorityShare: 0, cacheRate: 0.5 }).inputPrice).toBe(5);
+  });
+
+  it.each(['cacheRate', 'cachedInputRatio'])('rejects an invalid %s', (field) => {
+    for (const value of [null, NaN, -0.1, 1.1, '0.5']) {
+      expect(() => calculateMixedTokenCost({ ...base, [field]: value })).toThrow(RangeError);
+    }
   });
 
   it('fails closed on arithmetic overflow rather than returning Infinity', () => {
