@@ -16,7 +16,7 @@ import ptuModels from './ptu_supported_models.json';
 import AzureOpenAIPricingService from "./enhanced_pricing_service.js";
 import enhancedModelConfig from "./enhanced_model_config.json";
 import correctedPricingData from './corrected_pricing_data.json';
-import { calculateOfficialPTUPricing, OFFICIAL_PTU_PRICING } from "./officialPTUPricing.js";
+import { calculateOfficialPTUPricing, OFFICIAL_PTU_PRICING, resolveLivePTUPricing } from "./officialPTUPricing.js";
 import { getTokenPricing, resolveTokenPricing, hasTokenPricing } from "./official_token_pricing.js";
 import { getPriorityPricing, calculateMixedTokenCost } from './priorityPricing.js';
 import { getProcessingRecommendation, getPaygoLabel, PROCESSING_ASSUMPTION, PRIORITY_CAVEAT, SPILLOVER_ASSUMPTION } from './processingRecommendation.js';
@@ -736,14 +736,7 @@ Check browser console for detailed error information.`);
         const resolved = resolveTokenPricing(selectedModel, selectedDeployment, livePricingData);
         if (resolved.source === 'live') livePAYGO = resolved;
         if (hasPtu) {
-          const hourlyRate = livePricingData.ptu?.[selectedDeployment] || livePricingData.ptu?.global || 0;
-          // Use live reservation prices if available from the API
-          const liveRes = livePricingData.ptu?.reservations?.[selectedDeployment];
-          livePTU = {
-            hourly: hourlyRate,
-            monthly: liveRes?.monthly || Math.round(hourlyRate * 730),
-            yearly: liveRes?.yearly || Math.round(hourlyRate * 730 * 12 * 0.3027)
-          };
+          livePTU = resolveLivePTUPricing(livePricingData.ptu, selectedRegion, selectedDeployment);
         }
         pricingSource = livePricingData.source === 'live' ? 'azure-api-live' : 'service-fallback';
         
