@@ -690,6 +690,119 @@
       },
       "cached_input_weight": 0,
       "retirement_date": "2027-04-14"
+    },
+    "llama-3.3-70b-instruct": {
+      "name": "Llama 3.3 70B Instruct",
+      "description": "Meta Llama 3.3 text model, sold by Azure",
+      "throughput_per_ptu": 8450,
+      "output_weight": 4,
+      "output_weight_source": "azure_capacity_api",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5,
+          "available": true
+        }
+      },
+      "cached_input_weight": 0,
+      "retirement_date": "2027-02-03"
+    },
+    "fw-kimi-k3": {
+      "name": "Kimi K3 (Fireworks)",
+      "description": "Moonshot AI Kimi K3, served by Fireworks",
+      "throughput_per_ptu": 985,
+      "output_weight": 5,
+      "output_weight_source": "azure_capacity_api",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/fireworks-model-catalog#provisioned-throughput-units-ptu",
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1,
+          "available": true
+        }
+      },
+      "cached_input_weight": 0
+    },
+    "fw-kimi-k3.1-pro": {
+      "name": "Kimi K3.1 Pro (Fireworks)",
+      "description": "Moonshot AI Kimi K3.1 Pro, served by Fireworks",
+      "throughput_per_ptu": 1950,
+      "output_weight": 6,
+      "output_weight_source": "azure_capacity_api",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/fireworks-model-catalog#provisioned-throughput-units-ptu",
+      "deployments": {
+        "global": {
+          "min_ptu": 1200,
+          "increment": 600,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 1200,
+          "increment": 600,
+          "available": true
+        }
+      },
+      "cached_input_weight": 0
+    },
+    "fw-glm-5.3": {
+      "name": "GLM-5.3 (Fireworks)",
+      "description": "Z.ai GLM-5.3, served by Fireworks",
+      "throughput_per_ptu": 1645,
+      "output_weight": 4,
+      "output_weight_source": "azure_capacity_api",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/fireworks-model-catalog#provisioned-throughput-units-ptu",
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1,
+          "available": true
+        },
+        "dataZone": {
+          "min_ptu": 320,
+          "increment": 160,
+          "throughput_per_ptu": 1050,
+          "available": true
+        }
+      },
+      "cached_input_weight": 0
+    },
+    "fw-glm-5.3-flash": {
+      "name": "GLM-5.3 Flash (Fireworks)",
+      "description": "Z.ai GLM-5.3 Flash, served by Fireworks",
+      "throughput_per_ptu": 20050,
+      "output_weight": 4,
+      "output_weight_source": "azure_capacity_api",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/fireworks-model-catalog#provisioned-throughput-units-ptu",
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1,
+          "available": true
+        }
+      },
+      "cached_input_weight": 0
+    },
+    "fw-deepseek-v4.1-flash": {
+      "name": "DeepSeek V4.1 Flash (Fireworks)",
+      "description": "DeepSeek V4.1 Flash, served by Fireworks",
+      "throughput_per_ptu": 11000,
+      "output_weight": 4,
+      "output_weight_source": "azure_capacity_api",
+      "official_source": "https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/fireworks-model-catalog#provisioned-throughput-units-ptu",
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1,
+          "available": true
+        }
+      },
+      "cached_input_weight": 0
     }
   },
   "deployment_types": {

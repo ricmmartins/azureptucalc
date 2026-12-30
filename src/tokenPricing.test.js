@@ -196,6 +196,18 @@ describe('Azure Retail Prices API meters', () => {
     expect(prices(items, 'gpt-6.3-astra').global.input).toBe(8);
   });
 
+  it('reads Llama and Fireworks meters', () => {
+    expect(prices([
+      meter('FW GLM 5.3 Inp Tokens', 0.00175, { unitOfMeasure: '1K' }),
+      meter('FW GLM 5.3 DZ Inp Tokens', 0.0021, { unitOfMeasure: '1K' }),
+      meter('FW GLM-5.3-Flash Gl Inp Tokens', 0.000188, { unitOfMeasure: '1K' }),
+    ], 'fw-glm-5.3')).toMatchObject({ global: { input: 1.75 }, dataZone: { input: 2.1 } });
+    expect(prices([
+      meter('Kimi K3.1 Pro Opt- Global 1M Tokens', 12.5), meter('Kimi K3.1 Pro Opt - US DZ 1M Tokens', 15),
+    ], 'fw-kimi-k3.1-pro')).toMatchObject({ global: { output: 12.5 }, dataZone: { output: 0 } });
+    expect(prices([meter('Llama 3.3 70B Outp glbl Tokens', 0.00071, { unitOfMeasure: '1K' })], 'llama-3.3-70b-instruct').global.output).toBe(0.71);
+  });
+
   it('handles per-1K meters, dashes and the ShCo label', () => {
     expect(prices([
       meter('gpt-4o-mini-0718-Inp-glbl Tokens', 0.00015, { unitOfMeasure: '1K' }),

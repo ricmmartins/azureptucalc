@@ -28,3 +28,8 @@ export function toDeployablePTU(ptu, { min_ptu: minPTU, increment }) {
 export function requestWeight(promptTokens, outputTokens, outputWeight) {
   return promptTokens + outputWeight * outputTokens;
 }
+
+/** Input TPM per PTU. A deployment type can have its own value, as GLM-5.3 does. */
+export function getThroughputPerPTU(modelConfig, deployment) {
+  return modelConfig?.deployments?.[deployment]?.throughput_per_ptu ?? modelConfig?.throughput_per_ptu ?? 2500;
+}

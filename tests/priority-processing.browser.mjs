@@ -28,7 +28,8 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
     await page.getByText('Get Your Token Data', { exact: false }).first().click();
     const chooseModel = async name => {
       await page.locator('#kql-model').click();
-      await page.getByRole('option', { name, exact: true }).click();
+      // Keyboard: the list is taller than the viewport and scrolls under the pointer
+      await page.getByRole('option', { name, exact: true }).press('Enter');
     };
     const chooseDeployment = async name => {
       await page.locator('#deployment').click();
@@ -73,6 +74,21 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
       await expect(page.getByTestId('availability-warning')).toContainText('Regional is listed in: UAE North');
       await chooseDeployment('Global Deployment');
       await expect(page.getByTestId('availability-warning')).toHaveCount(0);
+    });
+    await t.test('Llama and Fireworks models offer only their own deployment types', async () => {
+      await chooseDeployment('Data Zone Deployment');
+      await chooseModel('GLM-5.3 (Fireworks)');
+      await expect(page.locator('#model-help')).toContainText('1,050');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$8.70');
+      await chooseModel('Kimi K3 (Fireworks)');
+      await expect(page.locator('#deployment')).toContainText('Global');
+      await expect(page.getByTestId('deployment-note')).toContainText('only for: Global.');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$18.00');
+      for (const tab of await page.getByRole('tab').all()) await tab.click();
+      await chooseModel('Llama 3.3 70B Instruct');
+      await chooseDeployment('Global Deployment');
+      await expect(page.getByTestId('selected-paygo-cost')).toHaveText('$1.42');
+      await page.getByRole('tab').first().click();
     });
     await chooseModel('GPT-5.6 Sol');
     await page.locator('#inputTokensMonthly').fill('1000000');

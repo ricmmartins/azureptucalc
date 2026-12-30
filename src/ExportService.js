@@ -2,6 +2,7 @@
 // Provides comprehensive cost breakdown export in CSV and JSON formats
 
 import enhancedModelConfig from './enhanced_model_config.json';
+import { getThroughputPerPTU } from './ptuSizing.js';
 import { OFFICIAL_PTU_PRICING } from './officialPTUPricing.js';
 
 export class ExportService {
@@ -130,9 +131,9 @@ export class ExportService {
           } : undefined
         },
         throughputAnalysis: {
-          ptuThroughput: this.calculatePTUThroughput(model, ptuCount),
+          ptuThroughput: this.calculatePTUThroughput(model, ptuCount, deployment),
           requiredThroughput: throughputNeeded,
-          utilizationRate: throughputNeeded ? ((throughputNeeded / this.calculatePTUThroughput(model, ptuCount)) * 100).toFixed(1) : "N/A"
+          utilizationRate: throughputNeeded ? ((throughputNeeded / this.calculatePTUThroughput(model, ptuCount, deployment)) * 100).toFixed(1) : "N/A"
         },
         warnings: validationWarnings || [],
         recommendations: this.generateRecommendations(calculationData)
@@ -372,15 +373,12 @@ export class ExportService {
     window.URL.revokeObjectURL(url);
   }
 
-  calculatePTUThroughput(model, ptuCount) {
-    const modelConfig = enhancedModelConfig.models[model];
-    const throughputPerPTU = modelConfig?.throughput_per_ptu || 2500;
-    return throughputPerPTU * ptuCount;
+  calculatePTUThroughput(model, ptuCount, deployment) {
+    return this.getModelThroughputPerPTU(model, deployment) * ptuCount;
   }
 
-  getModelThroughputPerPTU(model) {
-    const modelConfig = enhancedModelConfig.models[model];
-    return modelConfig?.throughput_per_ptu || 2500;
+  getModelThroughputPerPTU(model, deployment) {
+    return getThroughputPerPTU(enhancedModelConfig.models[model], deployment);
   }
 
   getDeploymentMultiplier(deployment) {
@@ -408,7 +406,7 @@ export class ExportService {
     }
 
     // Throughput recommendations
-    const throughputPerPTU = this.getModelThroughputPerPTU(model);
+    const throughputPerPTU = this.getModelThroughputPerPTU(model, calculationData.deployment);
     const totalThroughput = throughputPerPTU * ptuCount;
 
     if (totalThroughput > 100000) {

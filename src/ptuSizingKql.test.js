@@ -21,6 +21,10 @@ describe('PTU sizing KQL', () => {
     }
   });
 
+  it('reads input tokens for OpenAI and other Foundry models', () => {
+    expect(query).toContain('InputTokens = coalesce(maxif(MetricTokens, MetricName in ("InputTokens", "ProcessedPromptTokens")), 0.0)');
+  });
+
   it('collapses aliases before calculating output TPM', () => {
     expect(query).toContain('MetricTokens = sum(Total)');
     expect(query).toContain('OutputTokens = coalesce(maxif(MetricTokens');

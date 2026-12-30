@@ -1,3 +1,6 @@
+// ProcessedPromptTokens covers OpenAI models only; InputTokens covers every Foundry model.
+export const INPUT_TOKEN_METRICS = ['InputTokens', 'ProcessedPromptTokens'];
+
 export const OUTPUT_TOKEN_METRICS = [
   'OutputTokens',
   'GeneratedTokens',
@@ -11,6 +14,7 @@ export function buildPtuSizingKql({
   modelComment,
   detailedComments = false
 }) {
+  const inputMetricList = INPUT_TOKEN_METRICS.map(metric => `"${metric}"`).join(', ');
   const outputMetricList = OUTPUT_TOKEN_METRICS.map(metric => `"${metric}"`).join(', ');
   const windowDeclaration = detailedComments
     ? 'let window = 1m;              // granularity for burst detection'
@@ -34,12 +38,12 @@ ${throughputDeclaration}
 AzureMetrics
 | where ResourceProvider == "MICROSOFT.COGNITIVESERVICES"
 | where TimeGenerated >= ago(7d)
-| where MetricName == "ProcessedPromptTokens" or MetricName in (${outputMetricList})
-// Aggregate each metric alias first, then use the largest output value per minute.
+| where MetricName in (${inputMetricList}) or MetricName in (${outputMetricList})
+// Aggregate each metric alias first, then use the largest input and output value per minute.
 // This recognizes current and legacy aliases without double-counting duplicate exports.
 | summarize MetricTokens = sum(Total) by bin(TimeGenerated, window), MetricName
 | summarize
-    InputTokens = coalesce(maxif(MetricTokens, MetricName == "ProcessedPromptTokens"), 0.0),
+    InputTokens = coalesce(maxif(MetricTokens, MetricName in (${inputMetricList})), 0.0),
     OutputTokens = coalesce(maxif(MetricTokens, MetricName in (${outputMetricList})), 0.0)
     by TimeGenerated
 | extend NormalizedTPM = InputTokens + (outputWeight * OutputTokens)

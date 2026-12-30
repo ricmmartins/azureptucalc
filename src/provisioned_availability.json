@@ -26,7 +26,13 @@
         "gpt-5.1": ["global", "dataZone", "regional"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone", "regional"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "eastus2": {
@@ -51,7 +57,13 @@
         "gpt-5.1": ["global", "dataZone", "regional"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone", "regional"],
-        "gpt-5-mini": ["global", "dataZone", "regional"]
+        "gpt-5-mini": ["global", "dataZone", "regional"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "westus": {
@@ -78,7 +90,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone", "regional"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "northcentralus": {
@@ -105,7 +123,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone", "regional"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "southcentralus": {
@@ -132,7 +156,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone", "regional"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "canadacentral": {
@@ -158,7 +188,13 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "westeurope": {
@@ -185,7 +221,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "northeurope": {
@@ -202,7 +244,12 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "uksouth": {
@@ -229,7 +276,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "francecentral": {
@@ -256,7 +309,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "swedencentral": {
@@ -283,7 +342,13 @@
         "gpt-5.1": ["global", "dataZone", "regional"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone", "regional"]
+        "gpt-5-mini": ["global", "dataZone", "regional"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "southeastasia": {
@@ -310,7 +375,12 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "japaneast": {
@@ -337,7 +407,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "australiaeast": {
@@ -364,7 +440,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "westus3": {
@@ -391,7 +473,13 @@
         "gpt-5.1": ["global", "dataZone", "regional"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone", "regional"],
-        "gpt-5-mini": ["global", "dataZone", "regional"]
+        "gpt-5-mini": ["global", "dataZone", "regional"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "centralus": {
@@ -418,7 +506,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global", "dataZone"],
+        "fw-glm-5.3": ["global", "dataZone"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "brazilsouth": {
@@ -444,7 +538,13 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "switzerlandnorth": {
@@ -471,7 +571,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "norwayeast": {
@@ -498,7 +604,13 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "uaenorth": {
@@ -525,7 +637,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "southafricanorth": {
@@ -551,7 +669,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "polandcentral": {
@@ -578,7 +702,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "germanywestcentral": {
@@ -605,7 +735,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "koreacentral": {
@@ -632,7 +768,13 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "southindia": {
@@ -659,7 +801,13 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "usgovarizona": {
@@ -710,7 +858,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "spaincentral": {
@@ -737,7 +891,13 @@
         "gpt-5.1": ["global", "dataZone"],
         "gpt-5.1-codex": ["global", "dataZone"],
         "gpt-5": ["global", "dataZone"],
-        "gpt-5-mini": ["global", "dataZone"]
+        "gpt-5-mini": ["global", "dataZone"],
+        "llama-3.3-70b-instruct": ["global", "dataZone"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "switzerlandwest": {
@@ -763,7 +923,13 @@
         "gpt-5.1": ["global"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global"],
-        "gpt-5-mini": ["global"]
+        "gpt-5-mini": ["global"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     },
     "canadaeast": {
@@ -790,7 +956,65 @@
         "gpt-5.1": ["global", "regional"],
         "gpt-5.1-codex": ["global"],
         "gpt-5": ["global", "regional"],
-        "gpt-5-mini": ["global", "regional"]
+        "gpt-5-mini": ["global", "regional"],
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
+      }
+    },
+    "westus2": {
+      "displayName": "West US 2",
+      "zone": "US",
+      "available_deployments": ["global"],
+      "available_models": {
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
+      }
+    },
+    "westcentralus": {
+      "displayName": "West Central US",
+      "zone": "US",
+      "available_deployments": ["global"],
+      "available_models": {
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
+      }
+    },
+    "ukwest": {
+      "displayName": "UK West",
+      "zone": "EU",
+      "available_deployments": ["global"],
+      "available_models": {
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
+      }
+    },
+    "japanwest": {
+      "displayName": "Japan West",
+      "zone": "APAC",
+      "available_deployments": ["global"],
+      "available_models": {
+        "llama-3.3-70b-instruct": ["global"],
+        "fw-kimi-k3": ["global"],
+        "fw-kimi-k3.1-pro": ["global"],
+        "fw-glm-5.3": ["global"],
+        "fw-glm-5.3-flash": ["global"],
+        "fw-deepseek-v4.1-flash": ["global"]
       }
     }
   }
