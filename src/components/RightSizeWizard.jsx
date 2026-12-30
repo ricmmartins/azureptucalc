@@ -25,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import ptuModels from '../ptu_supported_models.json';
 import enhancedModelConfig from '../enhanced_model_config.json';
-import { requestWeight, toDeployablePTU } from '../ptuSizing.js';
+import { getThroughputPerPTU, requestWeight, toDeployablePTU } from '../ptuSizing.js';
 
 const HOURS_PER_MONTH = 730;
 
@@ -40,6 +40,7 @@ const MODEL_OPTIONS = Object.entries(ptuModels.ptu_supported_models).map(([value
   value,
   label: model.name,
   throughputPerPTU: model.throughput_per_ptu,
+  config: enhancedModelConfig.models[value],
   outputWeight: enhancedModelConfig.models[value].output_weight,
   deployments: enhancedModelConfig.models[value].deployments,
 }));
@@ -234,9 +235,10 @@ export function RightSizeWizard({
 
   const selectedDeploymentOption = useMemo(
     () =>
-      DEPLOYMENT_OPTIONS.find((option) => option.value === wizardData.deployment) ??
-      DEPLOYMENT_OPTIONS[0],
-    [wizardData.deployment],
+      DEPLOYMENT_OPTIONS.find(
+        (option) => option.value === wizardData.deployment && selectedModelOption.deployments[option.value],
+      ) ?? DEPLOYMENT_OPTIONS[0],
+    [selectedModelOption, wizardData.deployment],
   );
 
   const burstRatio = useMemo(
@@ -259,7 +261,8 @@ export function RightSizeWizard({
   );
 
   const calculations = useMemo(() => {
-    const { throughputPerPTU, outputWeight, deployments } = selectedModelOption;
+    const { config, outputWeight, deployments } = selectedModelOption;
+    const throughputPerPTU = getThroughputPerPTU(config, selectedDeploymentOption.value);
     const limits = deployments[selectedDeploymentOption.value];
     const minPTUs = limits.min_ptu;
     const toPTUs = (tpm) => toDeployablePTU(Math.ceil(tpm / throughputPerPTU), limits);
@@ -557,7 +560,7 @@ export function RightSizeWizard({
               onValueChange={(value) => updateField('deployment', value)}
               className="grid gap-3 md:grid-cols-3"
             >
-              {DEPLOYMENT_OPTIONS.map((option) => (
+              {DEPLOYMENT_OPTIONS.filter((option) => selectedModelOption.deployments[option.value]).map((option) => (
                 <label
                   key={option.value}
                   className={cn(

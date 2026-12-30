@@ -25,7 +25,7 @@ import {
   REGION_MODEL_AVAILABILITY, AVAILABILITY_SOURCE, AVAILABILITY_REVIEWED_AT,
   getRegionsByZone, isGovernmentRegion, getProvisionedDeployments, getRegionsForDeployment
 } from "./regionModelAvailability.js";
-import { normalizeTPM, splitWeightedTPM, toDeployablePTU } from './ptuSizing.js';
+import { getThroughputPerPTU, normalizeTPM, splitWeightedTPM, toDeployablePTU } from './ptuSizing.js';
 import ExternalPricingService from './ExternalPricingService.js';
 import ExportService from './ExportService.js';
 
@@ -81,7 +81,10 @@ function App() {
   // State management
   const [selectedRegion, setSelectedRegion] = useState(DEFAULT_REGION);
   const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
-  const [selectedDeployment, setSelectedDeployment] = useState('global');
+  const [deploymentChoice, setSelectedDeployment] = useState('global');
+  // Not every model has every provisioned deployment type
+  const offeredDeployments = enhancedModelConfig.models[selectedModel]?.deployments ?? {};
+  const selectedDeployment = offeredDeployments[deploymentChoice] ? deploymentChoice : 'global';
   const [useCustomPricing, setUseCustomPricing] = useState(false);
   const [isGovernmentRegionSelected, setIsGovernmentRegionSelected] = useState(false);
   const [processingInputs, setProcessingInputs] = useState({
@@ -273,8 +276,7 @@ function App() {
   
   // Helper function to get current model throughput
   const getCurrentModelThroughput = () => {
-    const modelConfig = enhancedModelConfig.models[selectedModel];
-    return modelConfig?.throughput_per_ptu || 2500; // conservative fallback
+    return getThroughputPerPTU(enhancedModelConfig.models[selectedModel], selectedDeployment);
   };
 
   // Helper: get output token weight for selected model
@@ -633,7 +635,7 @@ Check browser console for detailed error information.`);
       return { calculatedPTU: 0, ptuNeeded: 0, isUsingMinimum: false, increment: 1, throughput: 50000 };
     }
 
-    const throughput = modelConfig.throughput_per_ptu || 50000;
+    const throughput = getThroughputPerPTU(modelConfig, deploymentType);
     const minPTU = deployment.min_ptu;
     const increment = deployment.increment;
 
@@ -1714,7 +1716,7 @@ Check browser console for detailed error information.`);
             </p>
             <p className="text-blue-700 mt-1">
               For example, with GPT-4.1 (weight 4×), producing 100 output tokens uses the same PTU capacity as 400 input tokens.
-              Cached input consumes no capacity up to GPT-5.6. On GPT-6 it consumes 0.1 of an input token, and 0.05 from GPT-6.1 on.
+              Cached input consumes no capacity up to GPT-5.6 and on non-OpenAI models. On GPT-6 it consumes 0.1 of an input token, and 0.05 from GPT-6.1 on.
             </p>
           </div>
 
@@ -1734,7 +1736,10 @@ Check browser console for detailed error information.`);
                 {Object.entries(enhancedModelConfig.models).filter(([id]) => ptuModels.ptu_supported_models[id]).map(([id, m]) => (
                   <tr key={id} className={id === selectedModel ? 'bg-blue-50 font-semibold' : ''}>
                     <td className="border border-gray-300 px-2 py-1">{m.name || id}{id === selectedModel ? ' ✓' : ''}</td>
-                    <td className="border border-gray-300 px-2 py-1 text-right">{m.throughput_per_ptu?.toLocaleString()}</td>
+                    <td className="border border-gray-300 px-2 py-1 text-right">
+                      {m.throughput_per_ptu?.toLocaleString()}
+                      {m.deployments.dataZone?.throughput_per_ptu ? ` (Data Zone: ${m.deployments.dataZone.throughput_per_ptu.toLocaleString()})` : ''}
+                    </td>
                     <td className="border border-gray-300 px-2 py-1 text-right">{m.output_weight}×</td>
                     <td className="border border-gray-300 px-2 py-1 text-right">{m.cached_input_weight}×</td>
                     <td className="border border-gray-300 px-2 py-1 text-xs text-gray-500">{m.output_weight_source || 'MS Learn'}</td>
@@ -1880,7 +1885,7 @@ Check browser console for detailed error information.`);
                 </CardContent>
               </Card>
               
-              <Card className={`cursor-pointer border-2 ${selectedDeployment === 'dataZone' ? 'border-green-500 bg-green-50' : 'border-gray-200'}`} onClick={() => setSelectedDeployment('dataZone')}>
+              <Card className={`${offeredDeployments.dataZone ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'} border-2 ${selectedDeployment === 'dataZone' ? 'border-green-500 bg-green-50' : 'border-gray-200'}`} aria-disabled={!offeredDeployments.dataZone} onClick={() => offeredDeployments.dataZone && setSelectedDeployment('dataZone')}>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Shield className="h-5 w-5 text-green-600" />
@@ -1892,7 +1897,7 @@ Check browser console for detailed error information.`);
                 </CardContent>
               </Card>
               
-              <Card className={`cursor-pointer border-2 ${selectedDeployment === 'regional' ? 'border-orange-500 bg-orange-50' : 'border-gray-200'}`} onClick={() => setSelectedDeployment('regional')}>
+              <Card className={`${offeredDeployments.regional ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'} border-2 ${selectedDeployment === 'regional' ? 'border-orange-500 bg-orange-50' : 'border-gray-200'}`} aria-disabled={!offeredDeployments.regional} onClick={() => offeredDeployments.regional && setSelectedDeployment('regional')}>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <MapPin className="h-5 w-5 text-orange-600" />
@@ -1951,7 +1956,7 @@ Check browser console for detailed error information.`);
                   </div>
 
                   <div>
-                    <Label>OpenAI Model</Label>
+                    <Label>Model</Label>
                     <div className="flex items-center gap-2 mt-1 p-2 bg-gray-50 border border-gray-200 rounded-md">
                       <Badge className="bg-blue-100 text-blue-800">{enhancedModelConfig.models[selectedModel]?.name || selectedModel}</Badge>
                       <button
@@ -1980,13 +1985,13 @@ Check browser console for detailed error information.`);
                             Global Deployment
                           </div>
                         </SelectItem>
-                        <SelectItem value="dataZone">
+                        <SelectItem value="dataZone" disabled={!offeredDeployments.dataZone}>
                           <div className="flex items-center gap-2">
                             <Shield className="h-4 w-4" />
                             Data Zone Deployment
                           </div>
                         </SelectItem>
-                        <SelectItem value="regional">
+                        <SelectItem value="regional" disabled={!offeredDeployments.regional}>
                           <div className="flex items-center gap-2">
                             <MapPin className="h-4 w-4" />
                             Regional Deployment
@@ -1996,6 +2001,13 @@ Check browser console for detailed error information.`);
                     </Select>
                   </div>
                 </div>
+
+                {(!offeredDeployments.dataZone || !offeredDeployments.regional) && (
+                  <p className="mb-4 text-sm text-gray-600" data-testid="deployment-note">
+                    {enhancedModelConfig.models[selectedModel]?.name || selectedModel} is offered as provisioned only
+                    for: {Object.keys(offeredDeployments).map(d => DEPLOYMENT_LABELS[d]).join(', ')}.
+                  </p>
+                )}
 
                 {!isListedForProvisioned && (
                   <Alert className="mb-4 border-amber-300 bg-amber-50" data-testid="availability-warning">
@@ -3439,7 +3451,7 @@ Check browser console for detailed error information.`);
             {/* 429 Risk Score & Throttling Advisor */}
             <ThrottlingAdvisor
               ptuCount={calculations.ptuNeeded || undefined}
-              tokensPerPTU={enhancedModelConfig.models[selectedModel]?.throughput_per_ptu || 2500}
+              tokensPerPTU={getCurrentModelThroughput()}
               avgTPM={calculations.normalizedAvgTPM || 0}
               p99TPM={calculations.normalizedP99TPM || 0}
               maxTokens={optimizationInputs.maxTokens}
@@ -3456,13 +3468,13 @@ Check browser console for detailed error information.`);
             <MaxTokensOptimizer
               ptuCount={calculations.ptuNeeded || 50}
               selectedModel={selectedModel}
-              throughputPerPTU={enhancedModelConfig.models[selectedModel]?.throughput_per_ptu || 2500}
+              throughputPerPTU={getCurrentModelThroughput()}
             />
 
             {/* Leaky Bucket Utilization Visualization */}
             <LeakyBucketVisualization
               ptuCount={calculations.ptuNeeded || 50}
-              tokensPerPTU={enhancedModelConfig.models[selectedModel]?.throughput_per_ptu || 2500}
+              tokensPerPTU={getCurrentModelThroughput()}
               selectedModel={selectedModel}
             />
 

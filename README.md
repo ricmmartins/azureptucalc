@@ -24,7 +24,7 @@
 - **Deployment-aware pricing** — Global, Data Zone, and Regional deployments with correct per-deployment rates
 
 ### Models & Usage
-- **21 current PTU-supported models** — GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, and GPT-5 Mini
+- **27 current PTU-supported models** — GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, GPT-5 Mini, Llama 3.3 70B, and five Fireworks models (Kimi K3, Kimi K3.1 Pro, GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash)
 - **Two input methods** — KQL/TPM data from Azure Log Analytics (Method A) or direct monthly token counts (Method B)
 - **Prompt Cache Hit Rate** — factor in Azure's prompt caching to reduce effective input tokens for more accurate PTU sizing
 - **Provisioned availability check** — warns when Microsoft doesn't list the model for the selected region and deployment type, and shows where it is listed
@@ -111,12 +111,12 @@ let throughputPerPTU = 3000;
 AzureMetrics
 | where ResourceProvider == "MICROSOFT.COGNITIVESERVICES"
 | where TimeGenerated >= ago(7d)
-| where MetricName == "ProcessedPromptTokens" or MetricName in ("OutputTokens", "GeneratedTokens", "GeneratedCompletionTokens", "ProcessedCompletionTokens")
-// Aggregate each metric alias first, then use the largest output value per minute.
+| where MetricName in ("InputTokens", "ProcessedPromptTokens") or MetricName in ("OutputTokens", "GeneratedTokens", "GeneratedCompletionTokens", "ProcessedCompletionTokens")
+// Aggregate each metric alias first, then use the largest input and output value per minute.
 // This recognizes current and legacy aliases without double-counting duplicate exports.
 | summarize MetricTokens = sum(Total) by bin(TimeGenerated, window), MetricName
 | summarize
-    InputTokens = coalesce(maxif(MetricTokens, MetricName == "ProcessedPromptTokens"), 0.0),
+    InputTokens = coalesce(maxif(MetricTokens, MetricName in ("InputTokens", "ProcessedPromptTokens")), 0.0),
     OutputTokens = coalesce(maxif(MetricTokens, MetricName in ("OutputTokens", "GeneratedTokens", "GeneratedCompletionTokens", "ProcessedCompletionTokens")), 0.0)
     by TimeGenerated
 | extend NormalizedTPM = InputTokens + (outputWeight * OutputTokens)

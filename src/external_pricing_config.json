@@ -192,6 +192,35 @@
       "input": 0.15,
       "cachedInput": 0.075,
       "output": 0.6
+    },
+    "llama-3.3-70b-instruct": {
+      "input": 0.71,
+      "output": 0.71
+    },
+    "fw-kimi-k3": {
+      "input": 3,
+      "cachedInput": 0.3,
+      "output": 15
+    },
+    "fw-kimi-k3.1-pro": {
+      "input": 2.5,
+      "cachedInput": 0.25,
+      "output": 12.5
+    },
+    "fw-glm-5.3": {
+      "input": 1.75,
+      "cachedInput": 0.325,
+      "output": 5.5
+    },
+    "fw-glm-5.3-flash": {
+      "input": 0.188,
+      "cachedInput": 0.038,
+      "output": 0.625
+    },
+    "fw-deepseek-v4.1-flash": {
+      "input": 0.375,
+      "cachedInput": 0.008,
+      "output": 1.5
     }
   },
   "modelConfigurations": {
@@ -634,6 +663,73 @@
         "regional": {
           "min_ptu": 25,
           "increment": 25
+        }
+      }
+    },
+    "llama-3.3-70b-instruct": {
+      "throughput_per_ptu": 8450,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        }
+      }
+    },
+    "fw-kimi-k3": {
+      "throughput_per_ptu": 985,
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1
+        }
+      }
+    },
+    "fw-kimi-k3.1-pro": {
+      "throughput_per_ptu": 1950,
+      "deployments": {
+        "global": {
+          "min_ptu": 1200,
+          "increment": 600
+        },
+        "dataZone": {
+          "min_ptu": 1200,
+          "increment": 600
+        }
+      }
+    },
+    "fw-glm-5.3": {
+      "throughput_per_ptu": 1645,
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1
+        },
+        "dataZone": {
+          "min_ptu": 320,
+          "increment": 160,
+          "throughput_per_ptu": 1050
+        }
+      }
+    },
+    "fw-glm-5.3-flash": {
+      "throughput_per_ptu": 20050,
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1
+        }
+      }
+    },
+    "fw-deepseek-v4.1-flash": {
+      "throughput_per_ptu": 11000,
+      "deployments": {
+        "global": {
+          "min_ptu": 5,
+          "increment": 1
         }
       }
     }

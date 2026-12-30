@@ -5,7 +5,10 @@ All notable changes to the Microsoft Foundry PTU Calculator are documented in th
 ## [Unreleased] - 2026-12-30
 
 ### Added
-- **Eight GPT-6 models** with official PTU sizing and PAYGO prices: `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, and `gpt-6-astra`. The selector now lists 21 models.
+- **Eight GPT-6 models** with official PTU sizing and PAYGO prices: `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, and `gpt-6-astra`. The selector now lists 27 models.
+- **Llama 3.3 70B and five Fireworks models**: Kimi K3, Kimi K3.1 Pro, GLM-5.3, GLM-5.3 Flash, and DeepSeek V4.1 Flash. Output weights come from the Azure `calculateModelCapacity` API, not from the price ratio: GLM-5.3 would be 3.1 by price and is actually 4.
+- Deployment types that a model doesn't offer are disabled, and throughput can differ by deployment type (GLM-5.3 is 1,645 TPM/PTU on Global and 1,050 on Data Zone).
+- West US 2, West Central US, UK West, and Japan West, where these models are available.
 - GPT-6 cached-input weight in PTU sizing: a cached token consumes 0.1 of an input token on GPT-6 and 0.05 from GPT-6.1 on. Up to GPT-5.6 it still consumes nothing.
 - Priority prices for `gpt-6-sol` (Global $4/$20, US Data Zone $4.40/$22), and North Europe for GPT-5.5, GPT-5.4, and GPT-5.4 Mini.
 - Provisioned availability per region, model, and deployment type, with a warning when the selected combination isn't listed on Microsoft Learn. It replaces a hand-written region map that disagreed with the official tables.
@@ -33,6 +36,7 @@ All notable changes to the Microsoft Foundry PTU Calculator are documented in th
 - Ctrl/Cmd+R reloads the page again. The app had taken over the shortcut.
 - A saved session pointing to a model or region no longer in the catalog falls back to the default.
 - Average TPM and P99 TPM labels are now linked to their fields.
+- The KQL query read input tokens only from `ProcessedPromptTokens`, which covers OpenAI models. It now also reads `InputTokens`, which covers every Foundry model.
 - README showed a KQL query without output weighting and with a placeholder divisor of 50,000 TPM/PTU.
 
 ### Removed
@@ -41,8 +45,10 @@ All notable changes to the Microsoft Foundry PTU Calculator are documented in th
 ### Notes
 - Recalculate previous analyses for the models and inputs above.
 - `gpt-6.1-terra` has official sizing and prices, but no region lists it for provisioned deployments yet. The calculator says so.
-- Not covered: long-context billing, cache writes, and the image, Llama, DeepSeek, and Fireworks models that also support PTU.
-- Sources, reviewed December 30, 2026: [PTU sizing](https://learn.microsoft.com/azure/foundry/openai/how-to/provisioned-throughput-sizing), [region availability](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability), [Priority processing](https://learn.microsoft.com/azure/foundry/openai/concepts/priority-processing), and the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
+- Not covered: long-context billing, cache writes, image models, DeepSeek V3.2 sold by Azure (no published TPM/PTU), and Fireworks models no longer sold per token.
+- Llama 3.3 uses a 15-PTU minimum with increments of 5, as returned by the Azure API and the Foundry portal. Microsoft Learn still says 100/100.
+- The GLM-5.3 output weight was read for its 1,050 TPM/PTU configuration and assumed to be the same for the Global one.
+- Sources, reviewed December 30, 2026: [PTU sizing](https://learn.microsoft.com/azure/foundry/openai/how-to/provisioned-throughput-sizing), [region availability](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability), [Fireworks catalog](https://learn.microsoft.com/azure/foundry/how-to/fireworks/fireworks-model-catalog), [Priority processing](https://learn.microsoft.com/azure/foundry/openai/concepts/priority-processing), and the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
 
 ## 2026-10-15
 

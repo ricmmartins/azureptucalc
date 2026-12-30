@@ -7,7 +7,7 @@ import { getTokenPricing } from './official_token_pricing.js';
 import {
   REGION_MODEL_AVAILABILITY, getProvisionedDeployments, getRegionsForDeployment, isGovernmentRegion
 } from './regionModelAvailability.js';
-import { normalizeTPM, requestWeight, splitWeightedTPM, toDeployablePTU } from './ptuSizing.js';
+import { getThroughputPerPTU, normalizeTPM, requestWeight, splitWeightedTPM, toDeployablePTU } from './ptuSizing.js';
 
 // Microsoft Learn, "Deployment parameters and throughput values by model", reviewed 2026-12-30:
 // Global/Data Zone minimum and increment, Regional minimum and increment, input TPM/PTU, output ratio.
@@ -61,8 +61,47 @@ describe.each(OFFICIAL_SIZING)('%s', (model, minPTU, increment, regionalMin, reg
   });
 });
 
+// Throughput, minimum and increment: Fireworks catalog on Microsoft Learn. Output ratio: tokenRatio from
+// the Azure calculateModelCapacity API, read 2026-12-30. Llama limits: the API and Foundry portal (Learn says 100/100).
+const PARTNER_SIZING = [
+  ['llama-3.3-70b-instruct', 8450, 4, { global: [15, 5], dataZone: [15, 5] }],
+  ['fw-kimi-k3', 985, 5, { global: [5, 1] }],
+  ['fw-kimi-k3.1-pro', 1950, 6, { global: [1200, 600], dataZone: [1200, 600] }],
+  ['fw-glm-5.3', 1645, 4, { global: [5, 1], dataZone: [320, 160] }],
+  ['fw-glm-5.3-flash', 20050, 4, { global: [5, 1] }],
+  ['fw-deepseek-v4.1-flash', 11000, 4, { global: [5, 1] }],
+];
+
+it.each(PARTNER_SIZING)('%s matches its verified sizing', (model, throughput, outputWeight, limits) => {
+  const config = enhancedConfig.models[model];
+  expect(config).toMatchObject({ throughput_per_ptu: throughput, output_weight: outputWeight, cached_input_weight: 0 });
+  expect(Object.keys(config.deployments)).toEqual(Object.keys(limits));
+  for (const [deployment, [min_ptu, increment]] of Object.entries(limits)) {
+    expect(config.deployments[deployment]).toMatchObject({ min_ptu, increment });
+    expect(externalConfig.modelConfigurations[model].deployments[deployment]).toMatchObject({ min_ptu, increment });
+  }
+  const { input, output } = getTokenPricing(model);
+  expect(externalConfig.tokenPricing[model]).toMatchObject({ input, output });
+  expect(getTokenPricing(model, 'regional').available).toBe(false);
+});
+
+it.each([
+  // Capacity API answers for 1,000 requests/min of 1,000 input + 1,000 output tokens
+  ['llama-3.3-70b-instruct', 'global', 591, 595],
+  ['fw-kimi-k3', 'global', 6091, 6092],
+  ['fw-kimi-k3.1-pro', 'global', 3589, 3600],
+  ['fw-glm-5.3', 'dataZone', 4761, 4800],
+  ['fw-glm-5.3-flash', 'global', 249, 250],
+  ['fw-deepseek-v4.1-flash', 'global', 454, 455],
+])('%s %s reproduces the Azure capacity API', (model, deployment, raw, deployable) => {
+  const config = enhancedConfig.models[model];
+  const ptu = normalizeTPM({ inputTPM: 1e6, outputTPM: 1e6, outputWeight: config.output_weight }) / getThroughputPerPTU(config, deployment);
+  expect(Math.floor(ptu)).toBe(raw);
+  expect(toDeployablePTU(ptu, config.deployments[deployment])).toBe(deployable);
+});
+
 it('covers every catalog model and offers no retired one', () => {
-  expect(Object.keys(enhancedConfig.models)).toEqual(OFFICIAL_SIZING.map(([model]) => model));
+  expect(Object.keys(enhancedConfig.models)).toEqual([...OFFICIAL_SIZING, ...PARTNER_SIZING].map(([model]) => model));
   for (const [model, config] of Object.entries(supportedConfig.ptu_supported_models)) {
     expect(enhancedConfig.models[model]).toMatchObject({ name: config.name, throughput_per_ptu: config.throughput_per_ptu });
   }

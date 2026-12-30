@@ -50,8 +50,8 @@ At the end, you get a **clear recommendation** with:
 
 ### 1. Select Your Model, Region, and Deployment Type
 
-- **Model:** Choose from 21 current PTU models: GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, and GPT-5 Mini
-- **Region:** Select your Azure region (29 commercial, 2 US Government). A warning appears when Microsoft doesn't list the model for that region and deployment type
+- **Model:** Choose from 27 current PTU models: GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, GPT-5 Mini, Llama 3.3 70B, and five Fireworks models. Deployment types a model doesn't offer are disabled
+- **Region:** Select your Azure region (33 commercial, 2 US Government). A warning appears when Microsoft doesn't list the model for that region and deployment type
 - **Deployment Type:**
   - **Global** - multi-region, lowest PTU cost ($1.00/PTU/hr base)
   - **Data Zone** - EU/US data residency ($1.10/PTU/hr)
@@ -74,6 +74,12 @@ Estimates use **short-context standard PAYGO list prices in USD per million toke
 | GPT-5.6 Sol | $4 / $0.40 / $20 | $4.40 / $0.44 / $22 |
 | GPT-5.6 Terra | $2 / $0.20 / $12 | $2.20 / $0.22 / $13.20 |
 | GPT-5.6 Luna | $0.20 / $0.02 / $1.20 | $0.22 / $0.022 / $1.32 |
+| Llama 3.3 70B | $0.71 / none / $0.71 | $0.781 / none / $0.781 |
+| Kimi K3 (Fireworks) | $3 / $0.30 / $15 | No Data Zone PTU |
+| Kimi K3.1 Pro (Fireworks) | $2.50 / $0.25 / $12.50 | Not available |
+| GLM-5.3 (Fireworks) | $1.75 / $0.325 / $5.50 | $2.10 / $0.39 / $6.60 |
+| GLM-5.3 Flash (Fireworks) | $0.188 / $0.038 / $0.625 | No Data Zone PTU |
+| DeepSeek V4.1 Flash (Fireworks) | $0.375 / $0.008 / $1.50 | No Data Zone PTU |
 
 Data Zone prices were read in East US 2; a live quote replaces them when the selected region charges something else. Long-context and cache-write billing are not included. Selecting a Priority share uses separate published Priority prices. The cache-rate control lowers both PTU sizing and the PAYGO input cost.
 

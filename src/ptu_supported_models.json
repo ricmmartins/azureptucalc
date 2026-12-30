@@ -146,6 +146,48 @@
       "ptu_support": true,
       "min_ptu": 15,
       "throughput_per_ptu": 23750
+    },
+    "llama-3.3-70b-instruct": {
+      "name": "Llama 3.3 70B Instruct",
+      "description": "Meta Llama 3.3 text model, sold by Azure",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 8450
+    },
+    "fw-kimi-k3": {
+      "name": "Kimi K3 (Fireworks)",
+      "description": "Moonshot AI Kimi K3, served by Fireworks",
+      "ptu_support": true,
+      "min_ptu": 5,
+      "throughput_per_ptu": 985
+    },
+    "fw-kimi-k3.1-pro": {
+      "name": "Kimi K3.1 Pro (Fireworks)",
+      "description": "Moonshot AI Kimi K3.1 Pro, served by Fireworks",
+      "ptu_support": true,
+      "min_ptu": 1200,
+      "throughput_per_ptu": 1950
+    },
+    "fw-glm-5.3": {
+      "name": "GLM-5.3 (Fireworks)",
+      "description": "Z.ai GLM-5.3, served by Fireworks",
+      "ptu_support": true,
+      "min_ptu": 5,
+      "throughput_per_ptu": 1645
+    },
+    "fw-glm-5.3-flash": {
+      "name": "GLM-5.3 Flash (Fireworks)",
+      "description": "Z.ai GLM-5.3 Flash, served by Fireworks",
+      "ptu_support": true,
+      "min_ptu": 5,
+      "throughput_per_ptu": 20050
+    },
+    "fw-deepseek-v4.1-flash": {
+      "name": "DeepSeek V4.1 Flash (Fireworks)",
+      "description": "DeepSeek V4.1 Flash, served by Fireworks",
+      "ptu_support": true,
+      "min_ptu": 5,
+      "throughput_per_ptu": 11000
     }
   },
   "non_ptu_models": {

@@ -104,13 +104,21 @@ const METER_MODELS = {
   'gpt-4.1-nano': { search: ['gpt 4.1 nano'], names: ['4.1 nano'] },
   'gpt-4o': { search: ['gpt 4o 1120'], names: ['4o 1120'] },
   'gpt-4o-mini': { search: ['4o mini 0718', '4o-mini-0718'], names: ['4o mini 0718'], all: true },
+  'llama-3.3-70b-instruct': { product: 'Llama', search: ['Llama 3.3 70B'], names: ['llama 3.3 70b'] },
+  'fw-kimi-k3': { product: 'Fireworks', search: ['Kimi-K3', 'Kimi K3'], names: ['fw kimi k3'], all: true },
+  // Pay-per-token is Global only, and its Data Zone meters disagree with each other
+  'fw-kimi-k3.1-pro': { product: 'Fireworks', search: ['Kimi K3.1 Pro'], names: ['kimi k3.1 pro'], only: ['global'] },
+  // GLM 5.3 Global meters carry no deployment word
+  'fw-glm-5.3': { product: 'Fireworks', search: ['GLM 5.3'], names: ['fw glm 5.3'], defaultDeployment: 'global' },
+  'fw-glm-5.3-flash': { product: 'Fireworks', search: ['GLM-5.3-Flash'], names: ['fw glm 5.3 flash'] },
+  'fw-deepseek-v4.1-flash': { product: 'Fireworks', search: ['V4.1-Flash', 'V4.1 Flash'], names: ['fw ds v4.1 flash'], all: true },
 };
 
 const INPUT_WORDS = new Set(['inp', 'inpt', 'input']);
 const OUTPUT_WORDS = new Set(['opt', 'out', 'outp', 'outpt', 'output']);
 const CACHED_WORDS = new Set(['cd', 'cchd', 'cached']);
 const SHORT_CONTEXT_WORDS = new Set(['shortco', 'shco']);
-const IGNORED_WORDS = new Set(['gpt', 'std', 'tokens', '1m', '1k']);
+const IGNORED_WORDS = new Set(['gpt', 'std', 'tokens', '1m', '1k', 'us']);
 const DEPLOYMENT_WORDS = {
   gl: 'global', glbl: 'global', global: 'global',
   dz: 'dataZone', dzone: 'dataZone', datazone: 'dataZone',
@@ -146,7 +154,7 @@ async function fetchPaygoPricing(model, region) {
   // not a live quote for this one: the client falls back to published prices.
   const items = [];
   for (const term of config.search) {
-    const query = `contains(productName, 'OpenAI') and contains(meterName, '${term}') and armRegionName eq '${region}'`;
+    const query = `contains(productName, '${config.product ?? 'OpenAI'}') and contains(meterName, '${term}') and armRegionName eq '${region}'`;
     try {
       items.push(...await fetchAllPages(`https://prices.azure.com/api/retail/prices?$filter=${encodeURIComponent(query)}`));
     } catch (e) {
@@ -158,7 +166,7 @@ async function fetchPaygoPricing(model, region) {
 }
 
 export function parsePaygoItems(items, model) {
-  const names = METER_MODELS[model]?.names ?? [];
+  const { names = [], defaultDeployment, only } = METER_MODELS[model] ?? {};
   // These families bill long context separately and label both tiers.
   const needsShortLabel = /^gpt-(5\.[56]|6)/.test(model || '');
   const empty = () => ({ input: 0, output: 0, cachedInput: 0 });
@@ -173,12 +181,13 @@ export function parsePaygoItems(items, model) {
     if (perMillion === null) continue;
 
     const meter = parseMeterName(item.meterName);
-    if (!names.includes(meter.name) || !meter.direction || !meter.deployment) continue;
+    const deployment = meter.deployment ?? defaultDeployment;
+    if (!names.includes(meter.name) || !meter.direction || !deployment || (only && !only.includes(deployment))) continue;
     if (needsShortLabel && !meter.shortContext) continue;
     if (meter.cached && meter.direction !== 'input') continue;
 
     const field = meter.cached ? 'cachedInput' : meter.direction;
-    byDeployment[meter.deployment][field] = Number(perMillion.toFixed(4));
+    byDeployment[deployment][field] = Number(perMillion.toFixed(4));
   }
 
   return {
