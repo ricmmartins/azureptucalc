@@ -59,3 +59,17 @@ export const calculateOfficialPTUPricing = (region, deploymentType) => {
     }
   };
 };
+
+// Combine live API rates with the official ones, field by field.
+// A missing reservation rate must fall back to the published reservation price,
+// never to hourly x 730: that is the on-demand cost, not a reservation.
+export const resolveLivePTUPricing = (livePtu, region, deploymentType) => {
+  const official = calculateOfficialPTUPricing(region, deploymentType);
+  const liveReservation = livePtu?.reservations?.[deploymentType];
+
+  return {
+    hourly: livePtu?.[deploymentType] || official.hourly,
+    monthly: liveReservation?.monthly || official.reservationMonthly,
+    yearly: liveReservation?.yearly || official.yearly
+  };
+};

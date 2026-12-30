@@ -5,6 +5,7 @@ All notable changes to the Microsoft Foundry PTU Calculator are documented in th
 ## [Unreleased] - 2026-10-15
 
 ### Fixed
+- When the live API returned no reservation rates, the calculator used hourly x 730 as the monthly reservation ($730 instead of $260 per Global PTU) and an estimated yearly price that was wrong for Regional. Missing reservation rates now fall back to the published prices, field by field. The wrong value also fed cost comparisons, break-even, and recommendations.
 - Updated both generated PTU-sizing KQL queries to recognize `OutputTokens`, `GeneratedTokens`, `GeneratedCompletionTokens`, and `ProcessedCompletionTokens`. Environments exporting output usage under `OutputTokens` no longer return `AvgOutputTPM = 0` solely because of the metric alias.
 - Aggregate each output-token alias separately and use the largest per-minute value, preventing duplicate aliases from being added together before output weighting and PTU sizing.
 - Centralized the main calculator and wizard on one tested KQL generator so their supported metrics and sizing formula cannot drift independently.
