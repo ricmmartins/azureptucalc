@@ -1,7 +1,7 @@
 // Smart Input Component with validation and formatting
 import React, { useState, useEffect } from 'react';
 import { Input } from './ui/input';
-import { Check, AlertCircle, Info } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 
 export const SmartNumberInput = ({ 
   id,
@@ -77,7 +77,6 @@ export const SmartNumberInput = ({
 
   const getValidationIcon = () => {
     if (error) return <AlertCircle className="h-4 w-4 text-red-500" />;
-    if (isValid && localValue) return <Check className="h-4 w-4 text-green-500" />;
     return null;
   };
 
@@ -92,10 +91,9 @@ export const SmartNumberInput = ({
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder={placeholder}
-          className={`pr-10 transition-all duration-200 ${
-            error ? 'border-red-500 focus:border-red-500' : 
-            isValid && localValue ? 'border-green-500 focus:border-green-500' : ''
-          }`}
+          inputMode="decimal"
+          aria-describedby={id ? `${id}-hint` : undefined}
+          className={error || !isValid ? 'border-red-500' : ''}
         />
         <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
           {getValidationIcon()}

@@ -82,7 +82,7 @@ const Tooltip = ({ term, children, variant = 'icon', className = '' }) => {
     
     // Calculate position
     const rect = e.currentTarget.getBoundingClientRect();
-    const tooltipWidth = 320; // Approximate tooltip width
+    const tooltipWidth = Math.min(320, window.innerWidth - 20); // Approximate tooltip width
     const tooltipHeight = 120; // Approximate tooltip height
     
     let x = rect.left + rect.width / 2 - tooltipWidth / 2;
@@ -104,12 +104,16 @@ const Tooltip = ({ term, children, variant = 'icon', className = '' }) => {
     if (variant === 'icon') {
       return (
         <button
-          className={`inline-flex items-center justify-center w-4 h-4 ml-1 text-gray-400 hover:text-blue-600 transition-colors ${className}`}
+          className={`inline-flex items-center justify-center relative w-5 h-5 ml-0.5 text-gray-500 before:absolute before:-inset-2 before:content-[''] hover:text-blue-600 transition-colors ${className}`}
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
+          onFocus={handleMouseEnter}
+          onBlur={handleMouseLeave}
+          onClick={handleMouseEnter}
           type="button"
+          aria-label={`About ${content.title}`}
         >
-          <HelpCircle className="w-3 h-3" />
+          <HelpCircle className="w-4 h-4" />
         </button>
       );
     } else if (variant === 'underline') {
@@ -142,6 +146,7 @@ const Tooltip = ({ term, children, variant = 'icon', className = '' }) => {
       {/* Tooltip Portal */}
       {isVisible && (
         <div
+          role="tooltip"
           className="fixed z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-4 max-w-xs"
           style={{ left: position.x, top: position.y }}
           onMouseEnter={() => setIsVisible(true)}
@@ -162,12 +167,6 @@ const Tooltip = ({ term, children, variant = 'icon', className = '' }) => {
                 )}
               </div>
             </div>
-          </div>
-          
-          {/* Arrow pointing to element */}
-          <div className="absolute left-1/2 transform -translate-x-1/2 bottom-[-6px]">
-            <div className="w-0 h-0 border-l-6 border-r-6 border-t-6 border-l-transparent border-r-transparent border-t-white"></div>
-            <div className="w-0 h-0 border-l-6 border-r-6 border-t-6 border-l-transparent border-r-transparent border-t-gray-200 absolute top-[-7px] left-[-6px]"></div>
           </div>
         </div>
       )}

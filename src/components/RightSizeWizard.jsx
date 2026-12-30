@@ -457,7 +457,7 @@ export function RightSizeWizard({
 
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             <p className="font-medium">
-              ⚠️ Your max_tokens ({formatNumber(wizardData.maxTokens)}) is{' '}
+              Your max_tokens ({formatNumber(wizardData.maxTokens)}) is{' '}
               {formatMultiplier(maxTokensRatio)}x your actual output (
               {formatNumber(wizardData.actualOutput)}). Consider reducing to{' '}
               {formatNumber(suggestedMaxTokens)} for better capacity utilization.
@@ -746,7 +746,7 @@ export function RightSizeWizard({
             <div>
               <CardTitle className="text-2xl">Right-Size My Deployment</CardTitle>
               <CardDescription>
-                Step {currentStep + 1} of {STEP_CONFIG.length} — {STEP_CONFIG[currentStep].title}
+                Step {currentStep + 1} of {STEP_CONFIG.length}: {STEP_CONFIG[currentStep].title}
               </CardDescription>
             </div>
             <Badge variant="outline">

@@ -29,7 +29,7 @@ const getRiskMeta = (riskScore) => {
     return {
       label: 'Low Risk',
       badgeClassName: 'bg-emerald-100 text-emerald-800',
-      ringColor: '#10b981',
+      ringColor: 'rgb(var(--good-500))',
       panelClassName: 'border-emerald-200 bg-emerald-50/70',
       textClassName: 'text-emerald-700',
     };
@@ -39,7 +39,7 @@ const getRiskMeta = (riskScore) => {
     return {
       label: 'Moderate Risk',
       badgeClassName: 'bg-yellow-100 text-yellow-800',
-      ringColor: '#eab308',
+      ringColor: 'rgb(var(--warn-400))',
       panelClassName: 'border-yellow-200 bg-yellow-50/70',
       textClassName: 'text-yellow-700',
     };
@@ -49,7 +49,7 @@ const getRiskMeta = (riskScore) => {
     return {
       label: 'High Risk',
       badgeClassName: 'bg-orange-100 text-orange-800',
-      ringColor: '#f97316',
+      ringColor: 'rgb(var(--warn-600))',
       panelClassName: 'border-orange-200 bg-orange-50/70',
       textClassName: 'text-orange-700',
     };
@@ -58,7 +58,7 @@ const getRiskMeta = (riskScore) => {
   return {
     label: 'Critical Risk',
     badgeClassName: 'bg-red-100 text-red-800',
-    ringColor: '#ef4444',
+    ringColor: 'rgb(var(--bad-500))',
     panelClassName: 'border-red-200 bg-red-50/70',
     textClassName: 'text-red-700',
   };
@@ -179,13 +179,13 @@ const ThrottlingAdvisor = ({
     {
       title: 'Implement retry with backoff',
       addressed: hasRetryLogic,
-      description: hasRetryLogic ? 'Configured ✅' : 'Not detected ⚠️',
+      description: hasRetryLogic ? 'Configured' : 'Not detected',
       impact: 'Absorbs transient 429s, prevents cascade failures',
     },
     {
       title: 'Enable spillover',
       addressed: hasSpillover,
-      description: hasSpillover ? 'Active ✅' : 'Not configured ⚠️',
+      description: hasSpillover ? 'Active' : 'Not configured',
       impact: priorityAvailable ? 'Configure overflow routing to Standard or Priority processing' : 'Configure overflow routing to Standard processing',
     },
     {
@@ -301,12 +301,12 @@ const ThrottlingAdvisor = ({
     .sort((left, right) => right.reduction - left.reduction);
 
   const gaugeStyle = {
-    background: `conic-gradient(${riskMeta.ringColor} ${currentRisk.riskScore}%, rgb(226 232 240) 0)`,
+    background: `conic-gradient(${riskMeta.ringColor} ${currentRisk.riskScore}%, rgb(var(--neutral-200)) 0)`,
   };
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className={`border-b ${riskMeta.panelClassName}`}>
+    <Card className="overflow-hidden pt-0 sm:pt-0">
+      <CardHeader className={`border-b pt-5 ${riskMeta.panelClassName}`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
@@ -324,7 +324,7 @@ const ThrottlingAdvisor = ({
       <CardContent className="space-y-6 pt-6">
         <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
           <div className="space-y-4">
-            <div className="flex flex-col items-center rounded-2xl border border-border bg-muted/30 p-6 text-center">
+            <div className="flex flex-col items-center rounded-xl border border-border bg-muted/30 p-6 text-center">
               <div
                 className="relative flex h-48 w-48 items-center justify-center rounded-full"
                 style={gaugeStyle}
@@ -397,9 +397,9 @@ const ThrottlingAdvisor = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/80 p-4">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4">
               <div className="flex gap-3">
-                <Info className="mt-0.5 h-5 w-5 text-blue-600" />
+                <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
                 <div>
                   <h3 className="font-semibold text-blue-900">How to interpret 429s</h3>
                   <p className="mt-1 text-sm leading-6 text-blue-900/80">
@@ -411,7 +411,7 @@ const ThrottlingAdvisor = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border bg-background">
+            <div className="rounded-xl border bg-background">
               <div className="border-b px-5 py-4">
                 <h3 className="font-semibold">Mitigation checklist</h3>
                 <p className="text-sm text-muted-foreground">Confirm which throttling controls are already in place.</p>
@@ -430,7 +430,7 @@ const ThrottlingAdvisor = ({
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <div className="font-medium">{item.title}</div>
                           <Badge className={item.addressed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}>
-                            {item.addressed ? 'Addressed ✅' : 'Needs attention ⚠️'}
+                            {item.addressed ? 'Addressed' : 'Needs attention'}
                           </Badge>
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
@@ -442,7 +442,7 @@ const ThrottlingAdvisor = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border bg-background">
+            <div className="rounded-xl border bg-background">
               <div className="border-b px-5 py-4">
                 <h3 className="font-semibold">Priority action plan</h3>
                 <p className="text-sm text-muted-foreground">Ordered by estimated risk reduction impact.</p>

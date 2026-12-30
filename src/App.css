@@ -1,141 +1,32 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
-/* Guided Tour Styles */
-.tour-highlight {
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.5), 0 0 20px rgba(59, 130, 246, 0.3) !important;
-  border-radius: 8px !important;
-  position: relative !important;
-  z-index: 999999 !important; /* Extremely high priority */
-  transition: box-shadow 0.3s ease-in-out !important;
-}
-
-.tour-highlight::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  right: -4px;
-  bottom: -4px;
-  background: rgba(59, 130, 246, 0.1);
-  border-radius: 12px;
-  z-index: -1;
-  animation: tour-pulse 2s infinite;
-}
-
-/* Tour Controls - Absolute highest priority */
-.tour-controls {
-  z-index: 1000000 !important; /* Maximum priority */
-}
-
-/* Global override for all high z-index elements when tour is active */
-body.tour-active [class*="z-"]:not(.tour-controls),
-body.tour-active [style*="z-index"]:not(.tour-controls),
-body.tour-active [data-radix-popper-content-wrapper]:not(.tour-controls),
-body.tour-active [data-radix-portal] > *:not(.tour-controls),
-body.tour-active .fixed:not(.tour-controls),
-body.tour-active .absolute:not(.tour-controls) {
-  z-index: 999998 !important; /* Just below tour */
-}
-
-/* Specific overrides for common modal/dialog patterns */
-body.tour-active .z-50,
-body.tour-active .z-40,
-body.tour-active .z-30,
-body.tour-active .z-20,
-body.tour-active .z-10 {
-  z-index: 999998 !important;
-}
-
-/* Force override for any Radix UI portals */
-body.tour-active [data-radix-portal] {
-  z-index: 999998 !important;
-}
-
-body.tour-active [data-radix-portal] * {
-  z-index: inherit !important;
-}
-
-/* Enhanced Wizard Mode Styles */
-.wizard-modal {
-  z-index: 9999 !important; /* Higher than tour highlights */
-}
-
-.wizard-overlay {
-  z-index: 9998 !important;
-  background: rgba(0, 0, 0, 0.8);
+/* Guided tour. The spotlight is a fixed frame over the target, so it works for elements
+   inside sticky or scrolling containers and needs no z-index changes elsewhere. */
+.tour-spotlight {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  z-index: 60;
+  border: 3px solid #fff;
+  border-radius: 12px;
+  box-shadow: 0 0 0 200vmax rgb(6 11 24 / 0.62);
+  pointer-events: none;
+  transition: top 0.2s, left 0.2s, width 0.2s, height 0.2s;
 }
-
-@keyframes tour-pulse {
-  0%, 100% { 
-    background: rgba(59, 130, 246, 0.1);
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
-  }
-  50% { 
-    background: rgba(59, 130, 246, 0.15);
-    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.1);
+.tour-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+}
+.tour-controls {
+  position: fixed;
+  z-index: 61;
+  top: 1rem;
+  right: 1rem;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+@media (max-width: 860px) {
+  .tour-controls {
+    top: auto;
+    bottom: 1rem;
+    max-height: 60vh;
   }
 }
-

@@ -2,7 +2,7 @@
 
 ## What is the Microsoft Foundry PTU Calculator?
 
-The Microsoft Foundry PTU Calculator is a free, open-source tool that helps you optimize your Azure OpenAI costs by comparing PAYGO, PTU reservations, spillover (hybrid), and Priority Processing pricing. It supports 14 current PTU models, 3 deployment types, and fetches live pricing from the Azure Retail Prices API.
+The Microsoft Foundry PTU Calculator is a free, open-source tool that helps you optimize your Azure OpenAI costs by comparing PAYGO, PTU reservations, spillover (hybrid), and Priority Processing pricing. It supports 27 current PTU models, 3 deployment types, and fetches live pricing from the Azure Retail Prices API.
 
 Try it live at [ptucalc.com](https://www.ptucalc.com)
 
@@ -23,7 +23,7 @@ Try it live at [ptucalc.com](https://www.ptucalc.com)
 - **Data-Driven Decisions:** Use real KQL data or manual estimates to size your deployment
 - **Live Pricing:** Fetches real-time rates from the Azure Retail Prices API (cached 3 hours)
 - **No Sign-In Required:** Works entirely in your browser - no data sent to external servers
-- **Export:** Download analysis as CSV or copy results as JSON
+- **Export:** Download the analysis as CSV or JSON, or copy the full results
 
 ---
 
@@ -31,7 +31,7 @@ Try it live at [ptucalc.com](https://www.ptucalc.com)
 
 ### 0. "Do I Need PTU?" — Qualification Wizard
 
-If you're new to Azure OpenAI pricing or unsure whether PTU is right for you, the calculator starts with a **60-second guided assessment**:
+If you're new to Azure OpenAI pricing or unsure whether PTU is right for you, click **Do I Need PTU?** in the header for a **60-second guided assessment**:
 
 1. **Familiarity** — How much do you know about Azure OpenAI pricing? (adjusts explanations to your level)
 2. **Monthly Spend** — Approximate Azure OpenAI charges (the #1 factor in the decision)
@@ -44,7 +44,7 @@ At the end, you get a **clear recommendation** with:
 - Confidence level (high/medium/low)
 - An explanation of PTU in plain language (for new users)
 
-**Returning users** can re-access this at any time via the "Do I Need PTU?" button in the header.
+It never opens by itself, and you can run it again at any time.
 
 > **Tip:** If you already know about PTU and just need the calculator, click "Skip to calculator" on the first screen.
 
@@ -83,11 +83,11 @@ Estimates use **short-context standard PAYGO list prices in USD per million toke
 
 Data Zone prices were read in East US 2; a live quote replaces them when the selected region charges something else. Long-context and cache-write billing are not included. Selecting a Priority share uses separate published Priority prices. The cache-rate control lowers both PTU sizing and the PAYGO input cost.
 
-Prices are never borrowed from another model or deployment, and Priority prices are never estimated by applying an arbitrary premium. Missing or unsupported prices block the relevant calculation, not PTU sizing; the calculator does not silently reset either selected share. For missing **Standard** prices (including Regional rates for GPT-5 and later, which Azure doesn't publish), enter verified input and output prices under **Use Custom Pricing**. This does not make an unsupported Priority scenario available. Custom values are labeled **Custom**, not official.
+Prices are never borrowed from another model or deployment, and Priority prices are never estimated by applying an arbitrary premium. Missing or unsupported prices block the relevant calculation, not PTU sizing; the calculator does not silently reset either selected share. For missing **Standard** prices (including Regional rates for GPT-5 and later, which Azure doesn't publish), enter verified input and output prices under **More options > Custom pricing**. This does not make an unsupported Priority scenario available. Custom values are labeled **Custom**, not official.
 
 #### Choose the processing scenario
 
-Set the **Priority token share** and indicate whether the workload is **latency-critical**. The percentage applies equally to **input and output tokens**, not to the percentage of requests. A 25% share prices 25% of input tokens and 25% of output tokens at Priority rates; the other 75% uses Standard rates. Each effective rate is `(1 - share) × Standard rate + share × Priority rate`, with share expressed as a fraction.
+Open **More options > Priority processing and latency**, set the **Priority token share**, and indicate whether the workload is **latency-critical**. The percentage applies equally to **input and output tokens**, not to the percentage of requests. A 25% share prices 25% of input tokens and 25% of output tokens at Priority rates; the other 75% uses Standard rates. Each effective rate is `(1 - share) × Standard rate + share × Priority rate`, with share expressed as a fraction.
 
 - **0%** is Standard-only and requires no Priority quote.
 - **100%** is Priority-only and can be priced without a Standard quote when Priority is available.
@@ -101,7 +101,9 @@ Recalculate analyses made before December 30, 2026: see the [changelog](../CHANG
 
 ### 2. Input Your Usage Data
 
-#### Method A: KQL / TPM Input (Recommended)
+Choose where your numbers come from. The three sources can be combined: a notice lists values entered under another source that still count, with a button to clear them.
+
+#### Log Analytics (recommended)
 Run the built-in KQL query in Azure Monitor Log Analytics, then enter:
 - **AvgInputTPM, AvgOutputTPM** - average input and output, the most accurate option
 - **AvgTPM** - average tokens per minute, already output-weighted by the query
@@ -109,11 +111,14 @@ Run the built-in KQL query in Azure Monitor Log Analytics, then enter:
 - **MaxTPM** - absolute peak usage, output-weighted
 - **AvgPTU, P99PTU, MaxPTU, RecommendedPTU** - optional KQL-calculated values
 
-#### Method B: Token Counts
-If you don't have Log Analytics, enter:
+#### No Log Analytics
+Shows ways to estimate, typical ranges for light, medium, and heavy usage, and the three fields to fill in: average input TPM, average output TPM, and P99 TPM.
+
+#### Monthly tokens
+Enter:
 - **Total input tokens per month**
 - **Total output tokens per month**
-- Token counts take priority when both methods are provided
+- Token counts take priority for PAYGO cost when TPM is also filled in
 
 #### Input/Output Ratio
 Adjust the ratio (0.0-1.0) to reflect your workload:
@@ -134,21 +139,30 @@ The rate affects both sides of the comparison:
 
 ### 3. Review Results
 
-Results appear in four tabs:
+The results sit next to the inputs and update as you type. On phones, a bar at the bottom shows the current answer and takes you to the results.
 
-#### Cost Analysis Tab
-- **Cost comparison cards** - PAYGO, PTU On-Demand, PTU Monthly Reserved, PTU 1-Year Reserved, and Priority Processing (when available)
-- **Interactive chart** - visual comparison of all pricing tiers
+#### The answer
+- **Recommendation and reason**, with the recommended monthly cost, PTUs needed, PTU utilization, and savings
+- **Break-even chart** - PAYGO and 1-year PTU cost as traffic grows, with the point where the reservation starts to cost less
+- **Every option, per month** - PAYGO, PTU On-Demand, Monthly and 1-Year reservations, spillover with either base term, and Priority Processing (when available), cheapest first. The highlighted bar marks the lowest modeled cost
+- **Export and copy buttons**
+
+#### Behind the answer
+- **Cost Analysis** - cost breakdown, the selected spillover scenario, and how the PTUs were sized, including minimum, increment, and break-even
+- **Next Steps** - next steps, considerations, and a summary with the exact monthly savings
+- **Usage Patterns** - usage pattern, burst and peak ratios, reservation savings, cost per 1M tokens, and utilization
+- **Charts** - costs, utilization, projections, and patterns
+
+How to read the figures:
+
 - **Recommendation** - compares actual available costs for the selected PAYGO mix, PTU on-demand, monthly and 1-year reservations, and spillover with either reservation term; it does not select a strategy using utilization thresholds. PTU and spillover results identify the term, such as **PTU Monthly Reservation** or **PTU 1-Year Reservation**.
 - **Latency review** - when latency-critical is selected and the lowest-cost option includes Standard processing in the primary PAYGO mix or spillover overflow, the result requires review. Its recommended monthly cost is `null`, while the economic cost leader is retained. Priority-only scenarios still carry downgrade and validation qualifications.
 - **Savings** - selected PAYGO cost minus the **1-year PTU reservation monthly equivalent**. This comparison is independent of the recommended strategy; it is not claimed savings for a recommended monthly reservation or spillover.
 - **Break-even utilization** - based on the **monthly PTU reservation**, not the annual-equivalent savings comparison. The value is not clipped at 100%; a higher figure indicates that the estimated break-even point exceeds the selected capacity.
 
-#### Usage Patterns Tab
-- **Reservation savings opportunity** - Monthly vs 1-Year reservation comparison
-- **Usage efficiency metrics** - utilization rate, burst ratio
+#### Optimization page
+Open it from the header. The tools start from your calculator inputs, or from an example of 50 PTUs when no traffic has been entered.
 
-#### Optimization Tab (NEW)
 - **Workload Configuration** — set your max_tokens, actual output tokens, prompt tokens, and toggle retry logic, streaming, latency-critical, and APIM gateway settings
 - **429 Risk Score** — circular gauge (0-100) analyzing your configuration for throttling risk with a prioritized mitigation checklist
 - **max_tokens Concurrency Optimizer** — shows how tightening max_tokens dramatically increases effective concurrent capacity with before/after comparison
@@ -157,9 +171,11 @@ Results appear in four tabs:
 - **Retry & Backoff Calculator** — configure retry strategies with exponential backoff and jitter, with ready-to-use code snippets in Python, JavaScript, and C#
 - **Right-Size Wizard** — 4-step guided wizard that walks you through defining your workload, selecting your model, sizing PTUs, and applying the recommendation
 
-#### Advanced Tab
-- **Official PTU pricing transparency** - see exact rates, multipliers, and discount percentages
-- **External pricing data status** - version and update status of fallback data
+#### Reference page
+- **Official PTU pricing** - exact rates, multipliers, discount percentages, and totals for your PTU count
+- **Where prices come from** - active source, last update, refresh button, and pricing priority
+- **Guidelines** - when PAYGO, spillover, or a full reservation tends to fit
+- **Supported models** - input TPM per PTU, output weight, and cached input weight for every model
 
 ### 4. Understand the Pricing Tiers
 
@@ -176,8 +192,8 @@ Results appear in four tabs:
 
 ### 5. Export and Share
 
-- **Export Summary** - download comprehensive CSV report
-- **Copy Results** - copy full JSON to clipboard
+- **Export as CSV** (or Ctrl/Cmd + E) and **Export as JSON** - download the full report
+- **Copy Results** - copy the full calculation as JSON to the clipboard
 - **Guided Tour** - click "Quick Tour" for an interactive walkthrough
 - **User Guide** — click the "User Guide" link in the footer for comprehensive documentation
 
@@ -261,13 +277,13 @@ AzureMetrics
 ## Practical Tips
 
 - **Not sure if you need PTU?** Start with the "Do I Need PTU?" wizard — it takes 60 seconds and gives a clear answer
-- **No Log Analytics?** Use Method B (token counts) or estimate TPM from your app's API logs
+- **No Log Analytics?** Choose Monthly tokens, or No Log Analytics to estimate TPM from your app's API logs
 - **Start conservative** - begin with lower estimates and adjust as you gather data
 - **Check deployment type** - Global is cheapest but Regional gives lowest latency
 - **Review regularly** - revisit sizing as usage patterns change
 - **Use the Guided Tour** - click "Quick Tour" for an interactive walkthrough with sample data
 - **Optimize max_tokens** — setting max_tokens close to your actual output size is the single biggest lever to avoid 429 errors and maximize concurrency
-- **Check the Optimization tab** — use the 429 Risk Score and Right-Size Wizard before increasing PTU count
+- **Check the Optimization page** — use the 429 Risk Score and Right-Size Wizard before increasing PTU count
 
 ---
 
@@ -277,7 +293,7 @@ AzureMetrics
 - **Don't forget burst patterns** - use P99 or Max TPM for sizing, not just average
 - **Consider spillover** - for bursty workloads, hybrid is often cheaper than sizing PTUs for peak
 - **Check actual costs** - compare the selected PAYGO mix, available PTU terms, and spillover estimate; utilization is a capacity signal, not a universal cost threshold
-- **Prevent 429 errors proactively** — use the Optimization tab to analyze your request shape, implement proper retry logic, and compare spillover architectures
+- **Prevent 429 errors proactively** — use the Optimization page to analyze your request shape, implement proper retry logic, and compare spillover architectures
 
 ---
 

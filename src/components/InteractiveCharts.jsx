@@ -19,7 +19,16 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Badge } from './ui/badge';
+import { useIsNarrow } from './calculator/hooks';
 import { TrendingUp, DollarSign, Zap, BarChart3, Activity, Target, Clock } from 'lucide-react';
+
+const axisTick = { fontSize: 12, fill: 'var(--chart-text)' };
+const tooltipStyle = {
+  contentStyle: { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8, maxWidth: 240, whiteSpace: 'normal' },
+  labelStyle: { color: 'hsl(var(--popover-foreground))' },
+  itemStyle: { color: 'hsl(var(--popover-foreground))' },
+  cursor: { fill: 'hsl(var(--muted))' }
+};
 
 const InteractiveCharts = ({ 
   costData, 
@@ -30,27 +39,28 @@ const InteractiveCharts = ({
   calculations
 }) => {
   const [selectedTab, setSelectedTab] = useState('costs');
+  const isNarrow = useIsNarrow(); // slanted labels keep every option named on small screens
 
   // Cost comparison bar chart data with per-bar colors
   const costComparisonData = useMemo(() => {
     if (!costData) return [];
     const data = [
-      { name: costData.paygoLabel || 'PAYGO Standard', cost: costData.paygo ?? 0, fill: '#3b82f6' },
-      { name: 'PTU On-Demand', cost: costData.ptuHourly || 0, fill: '#f59e0b' },
-      { name: 'PTU Monthly Res.', cost: costData.ptuMonthly || 0, fill: '#10b981' },
-      { name: 'PTU 1-Year Res.', cost: costData.ptuYearly || 0, fill: '#8b5cf6' }
+      { name: costData.paygoLabel || 'PAYGO Standard', cost: costData.paygo ?? 0, fill: 'var(--chart-paygo)' },
+      { name: 'PTU On-Demand', cost: costData.ptuHourly || 0, fill: 'var(--chart-hourly)' },
+      { name: 'PTU Monthly Res.', cost: costData.ptuMonthly || 0, fill: 'var(--chart-monthly)' },
+      { name: 'PTU 1-Year Res.', cost: costData.ptuYearly || 0, fill: 'var(--chart-yearly)' }
     ];
     if (costData.priority != null && costData.priority > 0) {
-      data.splice(1, 0, { name: 'Priority (100% reference)', cost: costData.priority, fill: '#d97706' });
+      data.splice(1, 0, { name: 'Priority (100% reference)', cost: costData.priority, fill: 'var(--chart-priority)' });
     }
     if (costData.standard != null && calculations?.processingScenario?.priorityShare > 0) {
-      data.push({ name: 'Standard (0% Priority)', cost: costData.standard, fill: '#64748b' });
+      data.push({ name: 'Standard (0% Priority)', cost: costData.standard, fill: 'var(--chart-standard)' });
     }
     if (costData.spillover != null) {
-      data.push({ name: costData.spilloverLabel, cost: costData.spillover, fill: '#059669' });
+      data.push({ name: costData.spilloverLabel, cost: costData.spillover, fill: 'var(--chart-spill)' });
     }
     if (costData.spilloverYearly != null) {
-      data.push({ name: costData.spilloverYearlyLabel, cost: costData.spilloverYearly, fill: '#047857' });
+      data.push({ name: costData.spilloverYearlyLabel, cost: costData.spilloverYearly, fill: 'var(--chart-spill-year)' });
     }
     return data;
   }, [costData, calculations?.processingScenario?.priorityShare]);
@@ -122,9 +132,9 @@ const InteractiveCharts = ({
     }
 
     return [
-      { name: 'Steady Usage', value: steady, fill: '#10b981' },
-      { name: 'Burst Periods', value: burst, fill: '#f59e0b' },
-      { name: 'Peak Spikes', value: peak, fill: '#ef4444' }
+      { name: 'Steady Usage', value: steady, fill: 'var(--chart-monthly)' },
+      { name: 'Burst Periods', value: burst, fill: 'var(--chart-hourly)' },
+      { name: 'Peak Spikes', value: peak, fill: 'rgb(var(--bad-500))' }
     ];
   }, [calculations]);
 
@@ -163,7 +173,7 @@ const InteractiveCharts = ({
       </CardHeader>
       <CardContent>
         <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="costs" className="flex items-center gap-2">
               <DollarSign className="h-4 w-4" />
               Costs
@@ -192,12 +202,12 @@ const InteractiveCharts = ({
 
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={costComparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tickFormatter={(v) => `$${v.toLocaleString()}`} />
+                  <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                  <XAxis dataKey="name" tick={isNarrow ? { ...axisTick, fontSize: 11 } : { ...axisTick, width: 90 }} interval={0} {...(isNarrow ? { angle: -40, textAnchor: 'end', height: 120 } : { height: 64 })} />
+                  <YAxis tick={axisTick} tickFormatter={(v) => `$${v.toLocaleString()}`} width={70} />
                   <Tooltip
                     formatter={(v) => [formatCurrency(v), 'Monthly Cost']}
-                    labelStyle={{ color: '#374151' }}
+                    {...tooltipStyle}
                   />
                   <Bar dataKey="cost" radius={[4, 4, 0, 0]}>
                     {costComparisonData.map((entry, i) => (
@@ -243,18 +253,18 @@ const InteractiveCharts = ({
 
               <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={utilizationPattern}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="hour" interval={2} tick={{ fontSize: 12 }} />
-                  <YAxis tickFormatter={(v) => `${v}%`} tick={{ fontSize: 12 }} />
+                  <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                  <XAxis dataKey="hour" interval={2} tick={axisTick} />
+                  <YAxis tickFormatter={(v) => `${v}%`} tick={axisTick} />
                   <Tooltip
                     formatter={(v) => [`${v}%`, 'Utilization']}
-                    labelStyle={{ color: '#374151' }}
+                    {...tooltipStyle}
                   />
                   <Area
                     type="monotone"
                     dataKey="utilization"
-                    stroke="#3b82f6"
-                    fill="#93c5fd"
+                    stroke="var(--chart-paygo)"
+                    fill="rgb(var(--accent-200))"
                     strokeWidth={2}
                   />
                 </AreaChart>
@@ -299,20 +309,20 @@ const InteractiveCharts = ({
 
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={costProjections}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis tickFormatter={(v) => `$${v.toLocaleString()}`} />
+                  <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                  <XAxis dataKey="month" tick={axisTick} />
+                  <YAxis tick={axisTick} tickFormatter={(v) => `$${v.toLocaleString()}`} width={70} />
                   <Tooltip
                     formatter={(v, name) => [formatCurrency(v), name]}
-                    labelStyle={{ color: '#374151' }}
+                    {...tooltipStyle}
                   />
                   <Legend />
-                  <Line type="monotone" dataKey="PAYGO" name={costData?.paygoLabel || 'PAYGO Standard'} stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="PAYGO" name={costData?.paygoLabel || 'PAYGO Standard'} stroke="var(--chart-paygo)" strokeWidth={2} dot={{ r: 3 }} />
                   {costData?.priority != null && costData.priority > 0 && (
-                    <Line type="monotone" dataKey="Priority" name="Priority (100% reference)" stroke="#d97706" strokeWidth={2} dot={{ r: 3 }} strokeDasharray="5 3" />
+                    <Line type="monotone" dataKey="Priority" name="Priority (100% reference)" stroke="var(--chart-priority)" strokeWidth={2} dot={{ r: 3 }} strokeDasharray="5 3" />
                   )}
-                  <Line type="monotone" dataKey="PTU Monthly Res." stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-                  <Line type="monotone" dataKey="PTU 1-Year Res." stroke="#8b5cf6" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="PTU Monthly Res." stroke="var(--chart-monthly)" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="PTU 1-Year Res." stroke="var(--chart-yearly)" strokeWidth={2} dot={{ r: 3 }} />
                 </LineChart>
               </ResponsiveContainer>
 
@@ -354,15 +364,15 @@ const InteractiveCharts = ({
                 Workload distribution derived from your Avg/P99/Max TPM ratios. Burst ratio: {metrics.burstRatio.toFixed(1)}x, Peak ratio: {metrics.peakRatio.toFixed(1)}x.
               </p>
 
-              <div className="flex justify-center">
-                <ResponsiveContainer width={500} height={400}>
+              <div className="mx-auto w-full max-w-[500px]">
+                <ResponsiveContainer width="100%" height={320}>
                   <PieChart>
                     <Pie
                       data={usagePatternData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={70}
-                      outerRadius={140}
+                      innerRadius="38%"
+                      outerRadius="72%"
                       paddingAngle={5}
                       dataKey="value"
                       label={({ name, value, cx, cy, midAngle, outerRadius }) => {
@@ -372,7 +382,7 @@ const InteractiveCharts = ({
                         const y = cy + radius * Math.sin(-midAngle * RADIAN);
                         return (
                           <text
-                            x={x} y={y} fill="#374151"
+                            x={x} y={y} fill="currentColor"
                             textAnchor={x > cx ? 'start' : 'end'}
                             dominantBaseline="central"
                             fontSize="12" fontWeight="500"
@@ -387,7 +397,7 @@ const InteractiveCharts = ({
                         <Cell key={i} fill={entry.fill} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(v) => `${v}%`} />
+                    <Tooltip {...tooltipStyle} formatter={(v) => `${v}%`} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -395,15 +405,15 @@ const InteractiveCharts = ({
               <div className="flex justify-center mt-4">
                 <div className="flex gap-6 text-sm">
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-green-500 rounded"></div>
+                    <div className="w-3 h-3 rounded" style={{ background: 'var(--chart-monthly)' }}></div>
                     <span className="text-green-600 font-medium">Steady Usage</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-orange-500 rounded"></div>
+                    <div className="w-3 h-3 rounded" style={{ background: 'var(--chart-hourly)' }}></div>
                     <span className="text-orange-600 font-medium">Burst Periods</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-red-500 rounded"></div>
+                    <div className="w-3 h-3 rounded" style={{ background: 'rgb(var(--bad-500))' }}></div>
                     <span className="text-red-600 font-medium">Peak Spikes</span>
                   </div>
                 </div>

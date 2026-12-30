@@ -1,3 +1,22 @@
+// Every hue the components use maps to one of five scales defined as CSS variables in
+// src/index.css. That keeps the palette small and gives dark mode without dark: variants.
+const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+const scale = (name) => Object.fromEntries(
+  steps.map((step) => [step, `rgb(var(--${name}-${step}) / <alpha-value>)`])
+)
+const neutral = scale('neutral')
+const brand = scale('accent')
+const good = scale('good')
+const warn = scale('warn')
+const bad = scale('bad')
+
+// Solid fills that carry white text stay dark in both themes.
+const solids = {
+  'blue-600': '#1450d2', 'blue-700': '#1145b5',
+  'green-600': '#14703f', 'green-700': '#125f37',
+  'gray-900': '#0d1424', 'slate-950': '#0d1424',
+}
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
@@ -17,7 +36,15 @@ export default {
       },
     },
     extend: {
+      backgroundColor: ({ theme }) => ({ ...theme('colors'), ...solids, white: 'hsl(var(--card))' }),
       colors: {
+        gray: neutral, slate: neutral,
+        blue: brand, indigo: brand, purple: brand, violet: brand, sky: brand,
+        green: good, emerald: good,
+        amber: warn, yellow: warn, orange: warn,
+        red: bad,
+        field: "hsl(var(--field))",
+        panel: "hsl(var(--panel))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

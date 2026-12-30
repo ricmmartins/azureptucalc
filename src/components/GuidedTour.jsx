@@ -2,107 +2,88 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { ChevronLeft, ChevronRight, X, Target, MapPin, BarChart3, Download, Settings, Zap, Shield, BookOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Target, MapPin, BarChart3, Download, Settings, Zap, Shield } from 'lucide-react';
 
-const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
+const findTarget = (step) => document.querySelector(step.target)
+  ?? (step.fallbackTarget ? document.querySelector(step.fallbackTarget) : null);
+
+const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData, onStepChange }) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [isDataPopulated, setIsDataPopulated] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
-  
-  // Add/remove body class when tour is active
-  useEffect(() => {
-    if (isActive) {
-      document.body.classList.add('tour-active');
-    } else {
-      document.body.classList.remove('tour-active');
-    }
-    
-    // Cleanup on unmount
-    return () => {
-      document.body.classList.remove('tour-active');
-    };
-  }, [isActive]);
   
   const [tourSteps] = useState([
     {
       id: 'model-kql',
       title: 'Step 1: Select Your Model & Get KQL',
-      description: 'Pick your Azure OpenAI model here. The KQL query below auto-populates with the correct output weight and TPM per PTU — no manual adjustments needed. Copy and run it in Azure Log Analytics.',
+      description: 'Pick your Azure OpenAI model here. The KQL query under Log Analytics fills in with its output weight and TPM per PTU, so you can copy it and run it as is.',
       target: '.kql-model-section',
-      position: 'bottom',
       icon: <Zap className="h-4 w-4" />,
       highlight: 'Model selection drives the entire calculator'
     },
     {
       id: 'region-deployment',
       title: 'Step 2: Configure Your Deployment',
-      description: 'Choose your Azure region and deployment type (Global, Data Zone, or Regional). Your model is already selected from Step 1 and shown here as a badge.',
+      description: 'Choose your Azure region and deployment type (Global, Data Zone, or Regional). A warning appears when Microsoft does not list the model there.',
       target: '.region-model-section',
-      position: 'bottom',
       icon: <MapPin className="h-4 w-4" />,
       highlight: 'Region and deployment type affect pricing'
     },
     {
       id: 'usage-data',
       title: 'Step 3: Input Your Usage Data',
-      description: 'Enter your token usage. Paste KQL results for separate input/output TPM (Method A) or enter monthly totals (Method B). Output tokens are automatically weighted for accurate PTU sizing.',
+      description: 'Enter your token usage. Use the KQL results under Log Analytics, estimate under No Log Analytics, or enter monthly totals. Output tokens are weighted for you.',
       target: '.usage-inputs-section',
-      position: 'bottom',
       icon: <Target className="h-4 w-4" />,
       highlight: 'Separate input/output TPM gives the best accuracy'
     },
     {
       id: 'cost-cards',
       title: 'Step 4: Compare Pricing Options',
-      description: 'See all pricing tiers side by side — PAYGO, PTU On-Demand, Monthly and 1-Year reservations, Spillover, and Priority Processing when available.',
+      description: 'See every option ranked by monthly cost: PAYGO, PTU On-Demand, Monthly and 1-Year reservations, Spillover, and Priority Processing when available.',
       target: '.cost-cards-section',
       fallbackTarget: '.usage-inputs-section',
-      position: 'top',
       icon: <BarChart3 className="h-4 w-4" />,
-      highlight: 'Green cards show the best savings opportunities'
+      highlight: 'The blue bar marks the lowest modeled cost'
     },
     {
       id: 'recommendation',
       title: 'Step 5: Review Recommendation',
-      description: 'The calculator analyzes your usage pattern and recommends the most cost-effective strategy with projected savings.',
+      description: 'The calculator analyzes your usage pattern and recommends the most cost-effective strategy with projected savings. The chart shows the traffic level where a 1-year PTU starts to pay off.',
       target: '.recommendation-section',
       fallbackTarget: '.cost-cards-section',
-      position: 'top',
       icon: <Target className="h-4 w-4" />,
       highlight: 'Personalized recommendation based on your utilization rate'
     },
     {
       id: 'optimization',
       title: 'Step 6: Optimization & Throttling Prevention',
-      description: 'The Optimization tab helps you prevent 429 errors and maximize PTU efficiency. It includes a 429 Risk Score, max_tokens concurrency optimizer, interactive leaky bucket simulation, spillover architecture comparison, retry calculator, and a Right-Size Wizard.',
+      description: 'This page helps you prevent 429 errors and get more from your PTUs. It includes a 429 Risk Score, max_tokens concurrency optimizer, interactive leaky bucket simulation, spillover architecture comparison, retry calculator, and a Right-Size Wizard.',
       target: '.optimization-section',
       fallbackTarget: '.cost-cards-section',
-      position: 'top',
       icon: <Shield className="h-4 w-4" />,
-      highlight: 'Tighten max_tokens — the single biggest lever to avoid 429 errors'
+      highlight: 'Tighten max_tokens: it is the single biggest lever to avoid 429 errors'
     },
     {
       id: 'advanced',
-      title: 'Step 7: Usage Patterns & Advanced',
-      description: 'The Usage Patterns tab shows burst analysis and reservation savings opportunities. The Advanced tab lets you set custom pricing for negotiated enterprise rates.',
+      title: 'Step 7: Custom Pricing & Details',
+      description: 'Set your negotiated enterprise rates here. Under the results, the Usage Patterns tab shows burst analysis and reservation savings, and Charts has projections.',
       target: '.custom-pricing-section',
-      position: 'bottom',
       icon: <Settings className="h-4 w-4" />,
       highlight: 'Custom pricing for negotiated Microsoft rates'
     },
     {
       id: 'export',
       title: 'Step 8: Export, Share & Learn More',
-      description: 'Generate reports in CSV or JSON format to share with stakeholders. Check the User Guide link in the footer for detailed documentation and best practices.',
+      description: 'Download the analysis as CSV or JSON, or copy the results. The Reference page has the official rates, and the footer links to the User Guide.',
       target: '.export-section',
       fallbackTarget: '.recommendation-section',
-      position: 'top',
       icon: <Download className="h-4 w-4" />,
       highlight: 'Export for executive presentations and budget planning'
     }
   ]);
 
-  const [highlightedElement, setHighlightedElement] = useState(null);
+  const [spotlight, setSpotlight] = useState(null);
 
   // Stable function to populate data and handle UI updates
   const handleDataPopulation = useCallback(async () => {
@@ -122,77 +103,53 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
   }, [onPopulateSampleData, isDataPopulated]);
 
   useEffect(() => {
-    if (!isActive) return;
-
+    if (!isActive) return undefined;
     const step = tourSteps[currentStep];
-    if (!step) return;
+    let cancelled = false;
+    let element = null;
 
-    const findAndHighlightElement = async (step) => {
-      // If we're on a results-dependent step and need data, populate it first
+    const measure = () => {
+      if (!element?.isConnected) element = findTarget(step);
+      const rect = element?.getBoundingClientRect();
+      setSpotlight(rect ? { top: rect.top - 8, left: rect.left - 8, width: rect.width + 16, height: rect.height + 16 } : null);
+    };
+
+    const showStep = async () => {
+      onStepChange?.(step.id);
+      // Results-dependent steps need data, so load the sample first
       if (currentStep >= 2 && !isDataPopulated && onPopulateSampleData) {
         await handleDataPopulation();
+        return; // this effect runs again once the sample is in
       }
-
-      // Wait for results to render in the DOM before highlighting
-      if (currentStep >= 2 && isDataPopulated) {
-        let attempts = 0;
-        const waitForResults = () => new Promise(resolve => {
-          const check = () => {
-            const el = document.querySelector(step.target);
-            if (el && el.textContent && !el.textContent.includes('N/A') && !el.textContent.includes('Ready for Analysis')) {
-              resolve();
-            } else if (attempts++ < 40) {
-              setTimeout(check, 150);
-            } else {
-              resolve(); // give up after ~6 seconds
-            }
-          };
-          check();
-        });
-        await waitForResults();
+      for (let attempt = 0; attempt < 40 && !cancelled && !document.querySelector(step.target); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
       }
-
-      // Try to find the target element, use fallback if not found
-      let element = document.querySelector(step.target);
-      if (!element && step.fallbackTarget) {
-        element = document.querySelector(step.fallbackTarget);
-      }
-      
-      if (element) {
-        setHighlightedElement(element);
-        
-        // Scroll element into view with longer delay
-        setTimeout(() => {
-          element.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-          });
-
-          // Add highlight class after scroll completes
-          setTimeout(() => {
-            element.classList.add('tour-highlight');
-          }, 200);
-        }, 100);
-      }
+      if (cancelled) return;
+      element = findTarget(step);
+      if (!element) return;
+      // The step card covers the bottom of small screens, so keep the target near the top there
+      const narrow = window.innerWidth <= 860;
+      element.scrollIntoView({ block: narrow || element.offsetHeight > window.innerHeight * 0.8 ? 'start' : 'center' });
+      measure();
     };
 
-    findAndHighlightElement(step);
-
+    showStep();
+    window.addEventListener('scroll', measure, true);
+    window.addEventListener('resize', measure);
+    const timer = setInterval(measure, 300); // layout can shift while results load
     return () => {
-      // Cleanup highlight classes
-      document.querySelectorAll('.tour-highlight').forEach(el => {
-        el.classList.remove('tour-highlight');
-      });
+      cancelled = true;
+      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', measure);
+      clearInterval(timer);
     };
+    // onStepChange is a new function on every render of the page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep, isActive, tourSteps, handleDataPopulation, isDataPopulated]);
 
   useEffect(() => {
     if (!isActive) {
-      // Clean up any remaining highlights
-      document.querySelectorAll('.tour-highlight').forEach(el => {
-        el.classList.remove('tour-highlight');
-      });
-      setHighlightedElement(null);
+      setSpotlight(null);
       // Reset states when tour is closed
       setCurrentStep(0);
       setIsDataPopulated(false);
@@ -205,7 +162,7 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
     if (currentStep < tourSteps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
-      completeTour();
+      onComplete();
     }
   };
 
@@ -216,52 +173,27 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
     }
   };
 
-  const completeTour = () => {
-    // Clean up highlights
-    document.querySelectorAll('.tour-highlight').forEach(el => {
-      el.classList.remove('tour-highlight');
-    });
-    onComplete();
-  };
-
-  const skipTour = () => {
-    // Clean up highlights
-    document.querySelectorAll('.tour-highlight').forEach(el => {
-      el.classList.remove('tour-highlight');
-    });
-    onSkip();
-  };
-
   if (!isActive) return null;
 
   const currentTourStep = tourSteps[currentStep];
 
   return (
     <>
-      {/* Overlay */}
-      <div className="fixed inset-0 bg-black bg-opacity-50" style={{ zIndex: 999999 }} />
-      
+      <div className={spotlight ? 'tour-shield' : 'tour-shield bg-black/50'} />
+      {spotlight && <div className="tour-spotlight" style={spotlight} />}
+
       {/* Tour Step Card */}
-      <div 
-        className="tour-controls" 
-        style={{ 
-          position: 'fixed', 
-          top: '1rem', 
-          right: '1rem', 
-          zIndex: 1000000,
-          width: '24rem'
-        }}
-      >
-        <Card className="border-2 border-blue-500 shadow-2xl">
-          <CardContent className="p-4">
+      <div className="tour-controls" role="dialog" aria-label="Quick Tour">
+        <Card className="shadow-2xl">
+          <CardContent>
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-blue-100 rounded-lg">
+                <div className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
                   {currentTourStep.icon}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-blue-900">{currentTourStep.title}</h3>
+                  <h3 className="font-semibold">{currentTourStep.title}</h3>
                   <Badge variant="outline" className="text-xs">
                     {currentStep + 1} of {tourSteps.length}
                   </Badge>
@@ -270,8 +202,9 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={skipTour}
-                className="h-8 w-8 p-0 hover:bg-gray-100"
+                onClick={onSkip}
+                aria-label="Close tour"
+                className="w-10 p-0"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -283,25 +216,14 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
                 {currentTourStep.description}
               </p>
               
-              {/* Show status message for steps that might not be visible */}
-              {(currentStep >= 2 && currentStep <= 5) && (
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2">
-                  <div className="flex items-start gap-2">
-                    <Zap className="h-3 w-3 text-yellow-600 flex-shrink-0 mt-1" />
-                    <p className="text-xs text-yellow-700">
-                      {currentStep === 2 && "Sample data loaded — see the cost breakdown below"}
-                      {currentStep === 3 && "Scroll down to see the full cost cards"}
-                      {currentStep === 4 && "Scroll down to see the full recommendation"}
-                      {currentStep === 5 && "Switch to the Optimization tab to explore these features"}
-                    </p>
-                  </div>
-                </div>
+              {currentStep === 2 && (
+                <p className="text-sm text-amber-700">Sample data loaded. It replaced the traffic in the calculator.</p>
               )}
-              
+
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                 <div className="flex items-start gap-2">
                   <Zap className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-blue-700 font-medium">
+                  <p className="text-sm text-blue-700 font-medium">
                     {currentTourStep.highlight}
                   </p>
                 </div>
@@ -334,9 +256,9 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
                     nextStep();
                   }}
                   disabled={isUpdating}
-                  className="w-full h-8 text-blue-600 border-blue-300 hover:bg-blue-50 disabled:opacity-50"
+                  className="w-full"
                 >
-                  {isUpdating ? 'Loading...' : 'Try with Sample Data →'}
+                  {isUpdating ? 'Loading...' : 'Try with Sample Data'}
                 </Button>
               )}
               
@@ -347,18 +269,16 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
                     size="sm"
                     onClick={prevStep}
                     disabled={currentStep === 0 || isUpdating}
-                    className="h-8"
-                  >
+                                      >
                     <ChevronLeft className="h-3 w-3 mr-1" />
                     Back
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={skipTour}
+                    onClick={onSkip}
                     disabled={isUpdating}
-                    className="h-8 text-gray-500 hover:text-gray-700 disabled:opacity-50"
-                  >
+                                      >
                     Skip
                   </Button>
                 </div>
@@ -367,8 +287,7 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
                   onClick={nextStep}
                   disabled={isUpdating}
                   size="sm"
-                  className="h-8 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400"
-                >
+                                  >
                   {isUpdating ? 'Updating...' : currentStep === tourSteps.length - 1 ? (
                     'Complete Tour'
                   ) : (
@@ -383,48 +302,6 @@ const GuidedTour = ({ isActive, onComplete, onSkip, onPopulateSampleData }) => {
           </CardContent>
         </Card>
       </div>
-
-      {/* Floating Arrow (points to highlighted element) */}
-      {highlightedElement && (
-        <div className="fixed z-50 pointer-events-none">
-          <div className="animate-bounce">
-            <div className="w-0 h-0 border-l-8 border-r-8 border-b-8 border-l-transparent border-r-transparent border-b-blue-500" />
-          </div>
-        </div>
-      )}
-
-      {/* CSS for highlighting */}
-      <style jsx global>{`
-        .tour-highlight {
-          position: relative;
-          border: 2px solid #3b82f6 !important;
-          border-radius: 8px;
-          box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3), 0 10px 25px rgba(0, 0, 0, 0.2) !important;
-          background-color: rgba(255, 255, 255, 0.98) !important;
-        }
-        
-        .tour-highlight::before {
-          content: '';
-          position: absolute;
-          inset: -2px;
-          border-radius: 8px;
-          padding: 2px;
-          background: linear-gradient(45deg, #3b82f6, #60a5fa);
-          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-          mask-composite: exclude;
-          pointer-events: none;
-          animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-          0%, 100% {
-            opacity: 1;
-          }
-          50% {
-            opacity: 0.5;
-          }
-        }
-      `}</style>
     </>
   );
 };

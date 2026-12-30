@@ -2,69 +2,254 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Two sets of tokens drive the whole UI. The hsl ones feed the shared ui/ components;
+   the rgb scales replace Tailwind's palette (see tailwind.config.js). Scales are inverted
+   in dark mode, so a class such as bg-blue-50 or text-gray-600 works in both themes. */
 @layer base {
   :root {
+    color-scheme: light;
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 222 47% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 222 47% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222.2 84% 4.9%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222.2 84% 4.9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --popover-foreground: 222 47% 10%;
+    --primary: 221 83% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 38% 97%;
+    --secondary-foreground: 222 47% 10%;
+    --muted: 220 38% 97%;
+    --muted-foreground: 223 17% 40%;
+    --accent: 220 38% 95%;
+    --accent-foreground: 222 47% 10%;
+    --destructive: 4 69% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 221 27% 88%;
+    --input: 222 16% 59%;
+    --ring: 221 83% 45%;
     --radius: 0.5rem;
+    --field: 220 38% 97%;
+    --panel: 222 83% 27%;
+    --panel-line: #6f8bd3;
+    --panel-mut: #c3d2fb;
+    --bar: 219 28% 74%;
+    --chart-paygo: #1450d2;
+    --chart-hourly: #b97a00;
+    --chart-monthly: #1f8a54;
+    --chart-yearly: #0c2f7e;
+    --chart-priority: #c4532a;
+    --chart-standard: #7d88a0;
+    --chart-spill: #3f9c9c;
+    --chart-spill-year: #146a6a;
+    --chart-grid: #d9dee9;
+    --chart-text: #566079;
+    --neutral-50: 244 246 250;
+    --neutral-100: 233 237 245;
+    --neutral-200: 217 222 233;
+    --neutral-300: 188 197 214;
+    --neutral-400: 125 136 160;
+    --neutral-500: 91 102 128;
+    --neutral-600: 86 96 121;
+    --neutral-700: 59 69 92;
+    --neutral-800: 35 44 64;
+    --neutral-900: 13 20 36;
+    --neutral-950: 8 13 24;
+    --accent-50: 239 244 254;
+    --accent-100: 223 232 252;
+    --accent-200: 191 208 247;
+    --accent-300: 147 176 240;
+    --accent-400: 92 134 230;
+    --accent-500: 47 102 220;
+    --accent-600: 20 80 210;
+    --accent-700: 17 69 181;
+    --accent-800: 15 58 152;
+    --accent-900: 12 47 126;
+    --accent-950: 8 31 85;
+    --good-50: 237 248 242;
+    --good-100: 216 240 226;
+    --good-200: 174 221 194;
+    --good-300: 127 200 160;
+    --good-400: 63 166 112;
+    --good-500: 31 138 84;
+    --good-600: 20 112 63;
+    --good-700: 18 95 55;
+    --good-800: 15 79 47;
+    --good-900: 11 60 36;
+    --good-950: 7 41 26;
+    --warn-50: 255 248 230;
+    --warn-100: 255 240 203;
+    --warn-200: 240 221 164;
+    --warn-300: 223 191 103;
+    --warn-400: 196 148 42;
+    --warn-500: 160 113 8;
+    --warn-600: 125 86 0;
+    --warn-700: 107 71 0;
+    --warn-800: 86 57 0;
+    --warn-900: 64 42 0;
+    --warn-950: 43 28 0;
+    --bad-50: 253 241 240;
+    --bad-100: 251 224 222;
+    --bad-200: 243 188 184;
+    --bad-300: 232 142 135;
+    --bad-400: 217 93 84;
+    --bad-500: 201 58 48;
+    --bad-600: 180 42 33;
+    --bad-700: 151 34 26;
+    --bad-800: 122 28 22;
+    --bad-900: 92 21 16;
+    --bad-950: 63 14 11;
   }
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 84% 4.9%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 94.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+  .dark:not(.accessibility-high-contrast) {
+    color-scheme: dark;
+    --background: 222 29% 7%;
+    --foreground: 222 42% 95%;
+    --card: 222 29% 7%;
+    --card-foreground: 222 42% 95%;
+    --popover: 222 28% 12%;
+    --popover-foreground: 222 42% 95%;
+    --primary: 222 100% 78%;
+    --primary-foreground: 222 29% 7%;
+    --secondary: 222 28% 12%;
+    --secondary-foreground: 222 42% 95%;
+    --muted: 222 28% 12%;
+    --muted-foreground: 221 20% 70%;
+    --accent: 222 28% 16%;
+    --accent-foreground: 222 42% 95%;
+    --destructive: 4 80% 72%;
+    --destructive-foreground: 222 29% 7%;
+    --border: 222 22% 21%;
+    --input: 222 15% 44%;
+    --ring: 222 100% 78%;
+    --field: 222 28% 12%;
+    --panel: 222 69% 23%;
+    --bar: 219 22% 38%;
+    --chart-paygo: #8db0ff;
+    --chart-hourly: #f0c45c;
+    --chart-monthly: #6fcf9a;
+    --chart-yearly: #dfe9ff;
+    --chart-priority: #f29b76;
+    --chart-standard: #7c879e;
+    --chart-spill: #6fcaca;
+    --chart-spill-year: #3b9a9a;
+    --chart-grid: #2a3142;
+    --chart-text: #a3adc2;
+    --neutral-50: 22 27 39;
+    --neutral-100: 29 36 51;
+    --neutral-200: 42 49 66;
+    --neutral-300: 64 74 97;
+    --neutral-400: 124 135 158;
+    --neutral-500: 152 163 184;
+    --neutral-600: 163 173 194;
+    --neutral-700: 195 203 219;
+    --neutral-800: 223 228 238;
+    --neutral-900: 238 241 248;
+    --neutral-950: 247 249 252;
+    --accent-50: 19 30 57;
+    --accent-100: 25 42 80;
+    --accent-200: 38 63 116;
+    --accent-300: 54 85 153;
+    --accent-400: 95 131 214;
+    --accent-500: 123 160 245;
+    --accent-600: 141 176 255;
+    --accent-700: 165 192 255;
+    --accent-800: 194 213 255;
+    --accent-900: 223 233 255;
+    --accent-950: 239 244 255;
+    --good-50: 15 34 25;
+    --good-100: 20 48 34;
+    --good-200: 30 74 51;
+    --good-300: 44 104 71;
+    --good-400: 63 147 102;
+    --good-500: 87 185 131;
+    --good-600: 111 207 154;
+    --good-700: 140 220 176;
+    --good-800: 175 233 201;
+    --good-900: 211 244 225;
+    --good-950: 233 250 240;
+    --warn-50: 42 32 10;
+    --warn-100: 58 44 8;
+    --warn-200: 87 68 18;
+    --warn-300: 122 96 28;
+    --warn-400: 176 138 44;
+    --warn-500: 217 172 63;
+    --warn-600: 240 196 92;
+    --warn-700: 255 215 122;
+    --warn-800: 255 227 163;
+    --warn-900: 255 240 204;
+    --warn-950: 255 248 230;
+    --bad-50: 44 20 18;
+    --bad-100: 64 26 23;
+    --bad-200: 95 38 34;
+    --bad-300: 133 54 48;
+    --bad-400: 196 87 78;
+    --bad-500: 232 122 113;
+    --bad-600: 245 150 142;
+    --bad-700: 251 177 170;
+    --bad-800: 253 203 198;
+    --bad-900: 254 226 223;
+    --bad-950: 255 241 240;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
+  html {
+    scroll-padding-top: 16px;
+  }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    overflow-x: clip;
   }
+  h1, h2, h3, h4 {
+    letter-spacing: -0.01em;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    accent-color: hsl(var(--primary));
+  }
+  input[type='range'] {
+    height: 2.75rem;
+    accent-color: hsl(var(--primary));
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
+  }
+  .hint {
+    @apply mt-1.5 text-sm text-muted-foreground;
+  }
+  .link {
+    @apply text-primary underline underline-offset-2 hover:no-underline;
+  }
+  .prose-list {
+    @apply grid gap-2 pl-5 text-[15px];
+  }
+  .notice {
+    @apply rounded-lg bg-amber-100 px-4 py-3 text-[15px] text-amber-800;
+  }
+  .notice-info {
+    @apply rounded-lg bg-secondary px-4 py-3 text-[15px];
+  }
+  .rows > * {
+    @apply flex items-baseline justify-between gap-4 border-t border-border py-2.5;
+  }
+  .rows > * > :last-child {
+    @apply text-right font-semibold tabular-nums;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid hsl(var(--ring)) !important;
+  outline-offset: 2px;
+}
+.on-panel :focus-visible {
+  outline-color: #fff !important;
 }
 
 /* Accessibility Enhancement Styles */
@@ -146,4 +331,13 @@
 .accessibility-high-contrast textarea:focus {
   border-color: hsl(220 100% 35%) !important;
   box-shadow: 0 0 0 3px hsla(220 100% 35%, 0.3) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

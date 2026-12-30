@@ -162,7 +162,7 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
+    <div className="wrap flex justify-center py-8 sm:py-12">
       <div className="w-full max-w-3xl">
         {/* Progress indicator */}
         {currentStep > 0 && currentStep < STEPS.length - 1 && (
@@ -188,7 +188,7 @@ const QualificationWizard = ({ onComplete, onSkip }) => {
 
 // Step 1: Welcome
 const WelcomeStep = ({ onNext, onSkip }) => (
-  <Card className="border-0 shadow-xl">
+  <Card className="sm:py-7">
     <CardHeader className="text-center pb-2">
       <div className="flex justify-center mb-4">
         <div className="p-4 bg-blue-100 rounded-full">
@@ -199,7 +199,7 @@ const WelcomeStep = ({ onNext, onSkip }) => (
         Azure OpenAI Cost Advisor
       </CardTitle>
       <CardDescription className="text-lg mt-2 text-gray-600">
-        Find out if you're paying too much — in under 60 seconds
+        Find out if you're paying too much, in under 60 seconds
       </CardDescription>
     </CardHeader>
     <CardContent className="space-y-6">
@@ -213,7 +213,7 @@ const WelcomeStep = ({ onNext, onSkip }) => (
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 text-center">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
         <div className="p-3 rounded-lg bg-green-50">
           <DollarSign className="h-6 w-6 text-green-600 mx-auto mb-1" />
           <p className="text-xs text-green-700 font-medium">Cost Savings</p>
@@ -231,7 +231,7 @@ const WelcomeStep = ({ onNext, onSkip }) => (
       <div className="flex flex-col gap-3">
         <Button 
           onClick={onNext} 
-          className="w-full bg-blue-600 hover:bg-blue-700 text-lg py-6"
+          className="w-full whitespace-normal text-lg py-3"
         >
           Let's Find Out
           <ArrowRight className="h-5 w-5 ml-2" />
@@ -239,9 +239,9 @@ const WelcomeStep = ({ onNext, onSkip }) => (
         <Button 
           onClick={onSkip} 
           variant="ghost" 
-          className="text-gray-500 hover:text-gray-700"
+          className="h-auto whitespace-normal"
         >
-          I already know about PTU — skip to calculator
+          I already know about PTU, skip to calculator
         </Button>
       </div>
     </CardContent>
@@ -282,7 +282,7 @@ const FamiliarityStep = ({ answer, setAnswer, onNext, onPrev }) => {
   ];
 
   return (
-    <Card className="border-0 shadow-xl">
+    <Card className="sm:py-7">
       <CardHeader>
         <CardTitle className="text-xl text-gray-800">
           How familiar are you with Azure OpenAI pricing?
@@ -299,10 +299,12 @@ const FamiliarityStep = ({ answer, setAnswer, onNext, onPrev }) => {
             return (
               <button
                 key={opt.value}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => setAnswer(opt.value)}
                 className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
                   isSelected 
-                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                    ? 'border-blue-500 bg-blue-50' 
                     : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
@@ -327,7 +329,7 @@ const FamiliarityStep = ({ answer, setAnswer, onNext, onPrev }) => {
           <Button variant="ghost" onClick={onPrev}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Back
           </Button>
-          <Button onClick={onNext} disabled={!answer} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={onNext} disabled={!answer}>
             Continue <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
@@ -342,37 +344,32 @@ const SpendingStep = ({ answer, setAnswer, onNext, onPrev }) => {
     { 
       value: 'under1k', 
       title: 'Less than $1,000/month',
-      description: 'Low volume or just getting started',
-      emoji: '💡'
+      description: 'Low volume or just getting started'
     },
     { 
       value: '1k-5k', 
       title: '$1,000 – $5,000/month',
-      description: 'Growing workload with moderate usage',
-      emoji: '📈'
+      description: 'Growing workload with moderate usage'
     },
     { 
       value: '5k-20k', 
       title: '$5,000 – $20,000/month',
-      description: 'Significant production workload',
-      emoji: '🚀'
+      description: 'Significant production workload'
     },
     { 
       value: 'over20k', 
       title: 'More than $20,000/month',
-      description: 'High-volume production deployment',
-      emoji: '🏢'
+      description: 'High-volume production deployment'
     },
     { 
       value: 'unknown', 
       title: 'I\'m not sure',
-      description: 'Haven\'t checked or planning a new workload',
-      emoji: '🤔'
+      description: 'Haven\'t checked or planning a new workload'
     },
   ];
 
   return (
-    <Card className="border-0 shadow-xl">
+    <Card className="sm:py-7">
       <CardHeader>
         <CardTitle className="text-xl text-gray-800">
           What's your approximate monthly Azure OpenAI spend?
@@ -388,15 +385,16 @@ const SpendingStep = ({ answer, setAnswer, onNext, onPrev }) => {
             return (
               <button
                 key={opt.value}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => setAnswer(opt.value)}
                 className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
                   isSelected 
-                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                    ? 'border-blue-500 bg-blue-50' 
                     : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-2xl">{opt.emoji}</span>
                   <div>
                     <p className={`font-medium ${isSelected ? 'text-blue-900' : 'text-gray-800'}`}>
                       {opt.title}
@@ -425,7 +423,7 @@ const SpendingStep = ({ answer, setAnswer, onNext, onPrev }) => {
           <Button variant="ghost" onClick={onPrev}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Back
           </Button>
-          <Button onClick={onNext} disabled={!answer} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={onNext} disabled={!answer}>
             Continue <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
@@ -468,7 +466,7 @@ const UsagePatternStep = ({ answer, setAnswer, onNext, onPrev }) => {
   ];
 
   return (
-    <Card className="border-0 shadow-xl">
+    <Card className="sm:py-7">
       <CardHeader>
         <CardTitle className="text-xl text-gray-800">
           What does your usage look like over a typical week?
@@ -484,15 +482,17 @@ const UsagePatternStep = ({ answer, setAnswer, onNext, onPrev }) => {
             return (
               <button
                 key={opt.value}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => setAnswer(opt.value)}
                 className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
                   isSelected 
-                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                    ? 'border-blue-500 bg-blue-50' 
                     : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="font-mono text-lg tracking-tight text-gray-400 w-32 text-center">
+                  <div className="hidden font-mono text-lg tracking-tight text-gray-500 w-32 text-center sm:block">
                     {opt.visual}
                   </div>
                   <div className="flex-1">
@@ -512,7 +512,7 @@ const UsagePatternStep = ({ answer, setAnswer, onNext, onPrev }) => {
           <Button variant="ghost" onClick={onPrev}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Back
           </Button>
-          <Button onClick={onNext} disabled={!answer} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={onNext} disabled={!answer}>
             Continue <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
@@ -555,7 +555,7 @@ const PrioritiesStep = ({ answers, togglePriority, onNext, onPrev }) => {
   ];
 
   return (
-    <Card className="border-0 shadow-xl">
+    <Card className="sm:py-7">
       <CardHeader>
         <CardTitle className="text-xl text-gray-800">
           What matters most to you? <span className="text-sm font-normal text-gray-500">(pick all that apply)</span>
@@ -572,10 +572,12 @@ const PrioritiesStep = ({ answers, togglePriority, onNext, onPrev }) => {
             return (
               <button
                 key={opt.value}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() => togglePriority(opt.value)}
                 className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
                   isSelected 
-                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                    ? 'border-blue-500 bg-blue-50' 
                     : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
@@ -604,7 +606,7 @@ const PrioritiesStep = ({ answers, togglePriority, onNext, onPrev }) => {
           <Button variant="ghost" onClick={onPrev}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Back
           </Button>
-          <Button onClick={onNext} disabled={answers.length === 0} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={onNext} disabled={answers.length === 0}>
             See Recommendation <ArrowRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
@@ -636,7 +638,7 @@ const ResultStep = ({ recommendation, answers, onComplete, onBack }) => {
   const classes = colorClasses[color];
 
   return (
-    <Card className="border-0 shadow-xl">
+    <Card className="sm:py-7">
       <CardHeader className="text-center pb-2">
         <div className="flex justify-center mb-3">
           <div className={`p-3 rounded-full ${classes.bg}`}>
@@ -693,7 +695,7 @@ const ResultStep = ({ recommendation, answers, onComplete, onBack }) => {
           <Shield className="h-4 w-4" />
           <span>
             Confidence: <strong className="capitalize">{recommendation.confidence}</strong> 
-            {recommendation.confidence !== 'high' && ' — use the calculator for a precise answer'}
+            {recommendation.confidence !== 'high' && '. Use the calculator for a precise answer.'}
           </span>
         </div>
 
@@ -702,7 +704,7 @@ const ResultStep = ({ recommendation, answers, onComplete, onBack }) => {
           {recommendation.showCalculator ? (
             <Button 
               onClick={() => onComplete({ recommendation, answers })}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-lg py-6"
+              className="w-full whitespace-normal text-lg py-3"
             >
               Open the Full Calculator
               <ArrowRight className="h-5 w-5 ml-2" />
@@ -710,10 +712,10 @@ const ResultStep = ({ recommendation, answers, onComplete, onBack }) => {
           ) : (
             <Button 
               onClick={() => onComplete({ recommendation, answers })}
-              className="w-full bg-green-600 hover:bg-green-700 text-lg py-6"
+              className="w-full whitespace-normal text-lg py-3"
             >
               <CheckCircle className="h-5 w-5 mr-2" />
-              Got it — take me to the calculator anyway
+              Got it, take me to the calculator anyway
             </Button>
           )}
           <Button variant="ghost" onClick={onBack} className="text-gray-500">
