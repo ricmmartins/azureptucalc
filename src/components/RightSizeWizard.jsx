@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ptuModels from '../ptu_supported_models.json';
+import enhancedModelConfig from '../enhanced_model_config.json';
+import { requestWeight, toDeployablePTU } from '../ptuSizing.js';
 
 const HOURS_PER_MONTH = 730;
 
@@ -38,12 +40,14 @@ const MODEL_OPTIONS = Object.entries(ptuModels.ptu_supported_models).map(([value
   value,
   label: model.name,
   throughputPerPTU: model.throughput_per_ptu,
+  outputWeight: enhancedModelConfig.models[value].output_weight,
+  deployments: enhancedModelConfig.models[value].deployments,
 }));
 
 const DEPLOYMENT_OPTIONS = [
-  { value: 'global', label: 'Global', minPTU: 15 },
-  { value: 'dataZone', label: 'Data Zone', minPTU: 15 },
-  { value: 'regional', label: 'Regional', minPTU: 50 },
+  { value: 'global', label: 'Global' },
+  { value: 'dataZone', label: 'Data Zone' },
+  { value: 'regional', label: 'Regional' },
 ];
 
 const TRAFFIC_PATTERNS = [
@@ -255,16 +259,19 @@ export function RightSizeWizard({
   );
 
   const calculations = useMemo(() => {
-    const throughputPerPTU = selectedModelOption?.throughputPerPTU ?? 2400;
-    const minPTUs = selectedDeploymentOption?.minPTU ?? 15;
-    const tokensPerRequest = wizardData.promptTokens + wizardData.maxTokens;
-    const actualTokensPerRequest = wizardData.promptTokens + wizardData.actualOutput;
+    const { throughputPerPTU, outputWeight, deployments } = selectedModelOption;
+    const limits = deployments[selectedDeploymentOption.value];
+    const minPTUs = limits.min_ptu;
+    const toPTUs = (tpm) => toDeployablePTU(Math.ceil(tpm / throughputPerPTU), limits);
+    // PTU capacity is in input-token equivalents, so output carries the model's weight
+    const tokensPerRequest = requestWeight(wizardData.promptTokens, wizardData.maxTokens, outputWeight);
+    const actualTokensPerRequest = requestWeight(wizardData.promptTokens, wizardData.actualOutput, outputWeight);
     const peakTPM = wizardData.peakRPM * tokensPerRequest;
     const avgTPM = wizardData.avgRPM * tokensPerRequest;
     const optimizedTPM = wizardData.peakRPM * actualTokensPerRequest;
-    const conservativePTUs = Math.max(minPTUs, Math.ceil(peakTPM / throughputPerPTU));
-    const basePTUsSpillover = Math.max(minPTUs, Math.ceil(avgTPM / throughputPerPTU));
-    const optimizedPTUs = Math.max(minPTUs, Math.ceil(optimizedTPM / throughputPerPTU));
+    const conservativePTUs = toPTUs(peakTPM);
+    const basePTUsSpillover = toPTUs(avgTPM);
+    const optimizedPTUs = toPTUs(optimizedTPM);
 
     return {
       throughputPerPTU,
@@ -565,7 +572,7 @@ export function RightSizeWizard({
                     <div className="space-y-1">
                       <p className="font-medium">{option.label}</p>
                       <p className="text-muted-foreground text-xs">
-                        Minimum {option.minPTU} PTUs
+                        Minimum {selectedModelOption.deployments[option.value].min_ptu} PTUs
                       </p>
                     </div>
                   </div>
@@ -608,13 +615,13 @@ export function RightSizeWizard({
           {wizardData.model ? (
             <div className="rounded-xl border bg-muted/40 p-4 text-sm">
               <p className="font-medium">
-                {selectedModelOption.label} delivers {formatNumber(calculations.throughputPerPTU)} TPM per
-                PTU.
+                {selectedModelOption.label} delivers {formatNumber(calculations.throughputPerPTU)} input TPM per
+                PTU, with output tokens weighted {selectedModelOption.outputWeight}×.
               </p>
               {wizardData.deployment ? (
                 <p className="text-muted-foreground mt-1">
                   {selectedDeploymentOption.label} deployments start at{' '}
-                  {selectedDeploymentOption.minPTU} PTUs.
+                  {calculations.minPTUs} PTUs.
                 </p>
               ) : (
                 <p className="text-muted-foreground mt-1">Select a deployment type to apply the PTU floor.</p>
@@ -630,13 +637,13 @@ export function RightSizeWizard({
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="border-dashed">
             <CardContent className="space-y-2 pt-6">
-              <p className="text-muted-foreground text-sm">Reserved tokens / request</p>
+              <p className="text-muted-foreground text-sm">Reserved tokens / request (weighted)</p>
               <p className="text-2xl font-semibold">{formatNumber(calculations.tokensPerRequest)}</p>
             </CardContent>
           </Card>
           <Card className="border-dashed">
             <CardContent className="space-y-2 pt-6">
-              <p className="text-muted-foreground text-sm">Actual tokens / request</p>
+              <p className="text-muted-foreground text-sm">Actual tokens / request (weighted)</p>
               <p className="text-2xl font-semibold">
                 {formatNumber(calculations.actualTokensPerRequest)}
               </p>

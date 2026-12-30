@@ -24,10 +24,10 @@
 - **Deployment-aware pricing** — Global, Data Zone, and Regional deployments with correct per-deployment rates
 
 ### Models & Usage
-- **14 current PTU-supported models** — GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, GPT-5 Mini, and o3
+- **21 current PTU-supported models** — GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, and GPT-5 Mini
 - **Two input methods** — KQL/TPM data from Azure Log Analytics (Method A) or direct monthly token counts (Method B)
 - **Prompt Cache Hit Rate** — factor in Azure's prompt caching to reduce effective input tokens for more accurate PTU sizing
-- **Region-aware model filtering** — model picker shows only models available in the selected region
+- **Provisioned availability check** — warns when Microsoft doesn't list the model for the selected region and deployment type, and shows where it is listed
 - **Spillover strategy** — reserve base PTUs for average usage, let burst traffic spill over to PAYGO
 
 ### Smart Analysis
@@ -60,10 +60,10 @@ The calculator resolves PAYGO pricing in this order:
 
 1. **Custom Override** — user-entered Standard rates (for enterprise/negotiated pricing); not a Priority override
 2. **Live Azure API** — a complete quote matching the model, region, deployment, and applicable context tier, via a Vercel serverless proxy (`api/azure-pricing.js`)
-3. **Published Rates** — curated rates for the exact model and deployment from the Azure pricing page
+3. **Published Rates** — rates for the exact model and deployment in `src/corrected_pricing_data.json`, read from the Azure Retail Prices API
 4. **Unavailable** — retain PTU sizing but block calculations that require missing or unsupported prices; never substitute another model or deployment's price or silently reset the selected shares
 
-GPT-5.6 Standard PAYGO rates cover **short-context pricing**, not long-context or cache billing. Priority uses separately verified published input/output prices, never an arbitrary premium or cross-deployment fallback. See the [price scope and missing-rate guidance](docs/USER_GUIDE.md#paygo-price-scope-and-missing-rates).
+Standard PAYGO rates cover **short-context pricing**. Cached input is priced through the Prompt Cache Hit Rate; long context and cache writes are not modeled. Priority uses separately verified published input/output prices, never an arbitrary premium or cross-deployment fallback. See the [price scope and missing-rate guidance](docs/USER_GUIDE.md#paygo-price-scope-and-missing-rates).
 
 ### Standard / Priority scenarios
 
@@ -71,7 +71,7 @@ GPT-5.6 Standard PAYGO rates cover **short-context pricing**, not long-context o
 - **0% remains Standard**. **100% Priority** can be priced without a Standard quote when a supported Priority quote is available. Intermediate mixes need both quotes.
 - **Spillover Priority share** is selected separately for the estimated PAYGO overflow; it does not inherit the main PAYGO mix.
 - Custom pricing remains **Standard only**. A mixed scenario can combine custom Standard with published Priority, with both sources disclosed. There is no Priority custom-rate UI in this iteration.
-- Availability follows [Microsoft Learn Priority Processing](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing), reviewed September 18, 2026: no Regional or EU Data Zone support; GPT-5.6 Luna is unsupported; Global Sol/Terra support is verified. Published Data Zone Sol/Terra rates do not establish availability: these models are omitted from the Data Zone availability table, so the calculator fails closed.
+- Availability follows [Microsoft Learn Priority Processing](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/priority-processing), reviewed December 30, 2026: no Regional or EU Data Zone support; GPT-6 Sol is supported on Global and US Data Zone; GPT-5.6 Sol/Terra on Global only; GPT-5.6 Luna is unsupported. Published Data Zone GPT-5.6 Sol/Terra rates do not establish availability: these models are omitted from the Data Zone availability table, so the calculator fails closed.
 - Priority may downgrade to Standard at ramp limits, peak demand, or applicable long-context limits. A latency-critical choice produces qualified recommendations, not a blanket SLA or routing guarantee.
 - Spillover compares monthly and 1-year reserved PTU bases rounded to the model/deployment minimum and increment, plus the same estimated overflow priced using the actual monthly input/output token split and its separately selected Priority share. Annual-base costs are shown as monthly equivalents. The **P99-based extrapolation is a planning approximation**, not measured monthly overflow traffic or validation of routing/service-tier delivery.
 
@@ -84,7 +84,7 @@ CSV/JSON reports preserve the selected shares, latency flag, quote sources/conte
 Live pricing is **cached for 3 hours** and includes:
 - PTU hourly on-demand rates per deployment type
 - PTU reservation prices (1-Month and 1-Year terms)
-- PAYGO per-token rates (input/output) per model and deployment
+- PAYGO per-token rates (input, cached input, output) per model and deployment
 
 ### Azure PTU Reservation Tiers
 
@@ -102,26 +102,39 @@ Azure offers **two** PTU reservation options (there is no 3-year PTU reservation
 Use this query in Azure Monitor Log Analytics to get your TPM data:
 
 ```kql
+// Output-Weighted Azure OpenAI PTU Sizing Analysis
+// Model: gpt-6-sol
 let window = 1m;
 let p = 0.99;
+let outputWeight = 5;
+let throughputPerPTU = 3000;
 AzureMetrics
 | where ResourceProvider == "MICROSOFT.COGNITIVESERVICES"
-| where MetricName in ("ProcessedPromptTokens", "ProcessedCompletionTokens")
 | where TimeGenerated >= ago(7d)
-| summarize Tokens = sum(Total) by bin(TimeGenerated, window)
+| where MetricName == "ProcessedPromptTokens" or MetricName in ("OutputTokens", "GeneratedTokens", "GeneratedCompletionTokens", "ProcessedCompletionTokens")
+// Aggregate each metric alias first, then use the largest output value per minute.
+// This recognizes current and legacy aliases without double-counting duplicate exports.
+| summarize MetricTokens = sum(Total) by bin(TimeGenerated, window), MetricName
 | summarize
-    AvgTPM = avg(Tokens),
-    P99TPM = percentile(Tokens, p),
-    MaxTPM = max(Tokens)
+    InputTokens = coalesce(maxif(MetricTokens, MetricName == "ProcessedPromptTokens"), 0.0),
+    OutputTokens = coalesce(maxif(MetricTokens, MetricName in ("OutputTokens", "GeneratedTokens", "GeneratedCompletionTokens", "ProcessedCompletionTokens")), 0.0)
+    by TimeGenerated
+| extend NormalizedTPM = InputTokens + (outputWeight * OutputTokens)
+| summarize
+    AvgInputTPM = avg(InputTokens),
+    AvgOutputTPM = avg(OutputTokens),
+    AvgTPM = avg(NormalizedTPM),
+    P99TPM = percentile(NormalizedTPM, p),
+    MaxTPM = max(NormalizedTPM)
 | extend
-    AvgPTU = ceiling(AvgTPM / 50000.0),
-    P99PTU = ceiling(P99TPM / 50000.0),
-    MaxPTU = ceiling(MaxTPM / 50000.0)
+    AvgPTU = ceiling(AvgTPM / toreal(throughputPerPTU)),
+    P99PTU = ceiling(P99TPM / toreal(throughputPerPTU)),
+    MaxPTU = ceiling(MaxTPM / toreal(throughputPerPTU))
 | extend RecommendedPTU = max_of(AvgPTU, P99PTU)
-| project AvgTPM, P99TPM, MaxTPM, AvgPTU, P99PTU, MaxPTU, RecommendedPTU
+| project AvgInputTPM, AvgOutputTPM, AvgTPM, P99TPM, MaxTPM, AvgPTU, P99PTU, MaxPTU, RecommendedPTU
 ```
 
-> **Note:** The `50000.0` divisor is a generic placeholder. Refer to the [official TPM-per-PTU table](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing#latest-azure-openai-models) for the exact value for your model (e.g., GPT-4.1 = 3,000 TPM/PTU, GPT-4o = 2,500 TPM/PTU).
+> **Note:** This is the query for GPT-6 Sol (output weight 5, 3,000 input TPM/PTU). Pick your model in Step 1 of the calculator to get the same query with its values. `AvgTPM`, `P99TPM` and `MaxTPM` already include the output weight.
 
 ---
 
@@ -176,7 +189,7 @@ azureptucalc/
 │   │   ├── QualificationWizard.jsx # "Do I Need PTU?" guided assessment
 │   │   ├── EnhancedResults.jsx   # Executive summary & cost breakdown
 │   │   ├── GuidedTour.jsx        # Interactive quick tour
-│   │   ├── MaxTokensOptimizer.jsx    # max_tokens concurrency optimizer
+│   │   ├── MaxTokensOptimizer.jsx    # max_tokens request-rate optimizer
 │   │   ├── LeakyBucketVisualization.jsx  # Interactive leaky bucket simulation
 │   │   ├── ThrottlingAdvisor.jsx     # 429 Risk Score gauge
 │   │   ├── SpilloverComparison.jsx   # Spillover architecture comparison
@@ -186,6 +199,9 @@ azureptucalc/
 │   ├── officialPTUPricing.js         # Official PTU rates & reservation overrides
 │   ├── official_token_pricing.js     # Standard PAYGO rates
 │   ├── priorityPricing.js            # Verified Priority rates and availability
+│   ├── ptuSizing.js                  # PTU sizing math (output weight, cache, rounding)
+│   ├── corrected_pricing_data.json   # Published PAYGO rates (single source)
+│   ├── provisioned_availability.json # Provisioned regions per model and deployment
 │   ├── enhanced_model_config.json    # PTU sizing definitions
 │   ├── ptu_supported_models.json     # Model support matrix
 │   ├── external_pricing_config.json  # Fallback pricing config
@@ -262,7 +278,7 @@ The calculator fetches live rates from the Azure Retail Prices API. Fallback dat
 Yes! Use Method B (token counts) to enter your monthly input/output token consumption directly, or use Method A with estimated TPM values.
 
 **What deployment types are supported?**
-Global (multi-region, lowest cost), Data Zone (EU/US data residency), and Regional (single-region, lowest latency). Each has different PTU pricing.
+Global (multi-region, lowest cost), Data Zone (US, EU, or APAC data residency), and Regional (single-region, lowest latency). Each has different PTU pricing.
 
 **How does the spillover model work?**
 Reserve base PTUs for average usage, let burst traffic spill over to PAYGO. Ideal for predictable baselines with occasional spikes (2–5× average).

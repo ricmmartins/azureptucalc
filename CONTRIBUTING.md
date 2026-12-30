@@ -124,7 +124,7 @@ The calculator uses a 4-tier pricing priority:
 
 When modifying pricing data:
 - Cross-reference with [Azure OpenAI pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/)
-- Ensure consistency across all pricing files
+- Put PAYGO rates in `src/corrected_pricing_data.json` and mirror Global rates in `src/external_pricing_config.json`; `src/modelCatalog.test.js` fails when catalogs disagree or differ from the official sizing table
 - Azure PTU reservations: Monthly and 1-Year only (no 3-year)
 
 ## Getting Help

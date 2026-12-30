@@ -11,15 +11,11 @@ export class ExternalPricingService {
 
   // Load pricing data from the bundled configuration
   async loadPricingData() {
-    try {
-      if (!this.validatePricingData(externalConfig)) {
-        throw new Error('Invalid pricing data structure');
-      }
-      this.cachedData = externalConfig;
-      return externalConfig;
-    } catch (error) {
-      return this.getFallbackPricingData();
+    if (!this.validatePricingData(externalConfig)) {
+      throw new Error('Invalid pricing data structure');
     }
+    this.cachedData = externalConfig;
+    return externalConfig;
   }
 
   // Validate the structure of pricing data
@@ -48,49 +44,6 @@ export class ExternalPricingService {
   async updatePricingData() {
     this.cachedData = null;
     return await this.loadPricingData();
-  }
-
-  // Get fallback pricing data if config is invalid
-  getFallbackPricingData() {
-    return {
-      version: "fallback-2026.03",
-      lastUpdated: new Date().toISOString(),
-      source: "Internal Fallback",
-      sourceUrl: "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
-      dataExpiry: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      ptuPricing: {
-        baseHourlyRate: 1.00,
-        reservationOverrides: {
-          global: { monthly: 260, yearly: 2652 },
-          dataZone: { monthly: 286, yearly: 2916 },
-          regional: { monthly: 286, yearly: 2916 }
-        },
-        deploymentMultipliers: { global: 1.0, dataZone: 1.1, regional: 2.0 },
-        regionalMultipliers: { eastus: 1.0, westus: 1.05, northeurope: 1.05 }
-      },
-      tokenPricing: {
-        "gpt-4o": { input: 2.50, output: 10.00 },
-        "gpt-4o-mini": { input: 0.15, output: 0.60 }
-      },
-      modelConfigurations: {
-        "gpt-4o": {
-          throughput_per_ptu: 2500,
-          deployments: {
-            global: { min_ptu: 15, increment: 5 },
-            dataZone: { min_ptu: 15, increment: 5 },
-            regional: { min_ptu: 50, increment: 50 }
-          }
-        },
-        "gpt-4o-mini": {
-          throughput_per_ptu: 37000,
-          deployments: {
-            global: { min_ptu: 15, increment: 5 },
-            dataZone: { min_ptu: 15, increment: 5 },
-            regional: { min_ptu: 25, increment: 25 }
-          }
-        }
-      }
-    };
   }
 
   // Get current data version and metadata

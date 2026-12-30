@@ -77,7 +77,6 @@ const AccessibilityEnhancements = ({ accessibilityMode, onToggleAccessibility })
 
   const keyboardShortcuts = [
     { key: 'Ctrl + Enter', action: 'Run calculation' },
-    { key: 'Ctrl + R', action: 'Refresh pricing data' },
     { key: 'Ctrl + E', action: 'Export results' },
     { key: 'Tab', action: 'Navigate between fields' },
     { key: 'Space', action: 'Toggle switches and buttons' },

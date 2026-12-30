@@ -1,15 +1,24 @@
 {
-  "version": "2026.08.05",
-  "lastUpdated": "2026-08-05T00:00:00Z",
+  "version": "2026.12.30",
+  "lastUpdated": "2026-12-30T00:00:00Z",
   "source": "Microsoft Learn",
   "sourceUrl": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/provisioned-throughput-sizing",
-  "dataExpiry": "2026-12-31T23:59:59Z",
+  "dataExpiry": "2027-03-31T23:59:59Z",
   "ptuPricing": {
-    "baseHourlyRate": 1.00,
+    "baseHourlyRate": 1.0,
     "reservationOverrides": {
-      "global": { "monthly": 260, "yearly": 2652 },
-      "dataZone": { "monthly": 286, "yearly": 2916 },
-      "regional": { "monthly": 286, "yearly": 2916 }
+      "global": {
+        "monthly": 260,
+        "yearly": 2652
+      },
+      "dataZone": {
+        "monthly": 286,
+        "yearly": 2916
+      },
+      "regional": {
+        "monthly": 286,
+        "yearly": 2916
+      }
     },
     "deploymentMultipliers": {
       "global": 1.0,
@@ -54,204 +63,578 @@
     }
   },
   "tokenPricing": {
-    "gpt-5.6-sol": { "input": 5.00, "output": 30.00 },
-    "gpt-5.6-terra": { "input": 2.00, "output": 12.00 },
-    "gpt-5.6-luna": { "input": 0.20, "output": 1.20 },
-    "gpt-5.5": { "input": 5.00, "output": 30.00 },
-    "gpt-5.4": { "input": 2.50, "output": 10.00 },
-    "gpt-5.4-mini": { "input": 0.75, "output": 4.50 },
-    "gpt-5.3-codex": { "input": 2.50, "output": 10.00 },
-    "gpt-5.2": { "input": 1.75, "output": 14.00 },
-    "gpt-5.2-codex": { "input": 2.50, "output": 10.00 },
-    "gpt-5.1": { "input": 1.25, "output": 10.00 },
-    "gpt-5.1-codex": { "input": 2.50, "output": 10.00 },
-    "gpt-5": { "input": 1.25, "output": 10.00 },
-    "gpt-5-mini": { "input": 0.25, "output": 2.00 },
-    "gpt-4.1": { "input": 2.00, "output": 8.00 },
-    "gpt-4.1-mini": { "input": 0.40, "output": 1.60 },
-    "gpt-4.1-nano": { "input": 0.10, "output": 0.40 },
-    "o3": { "input": 2.00, "output": 8.00 },
-    "o4-mini": { "input": 1.10, "output": 4.40 },
-    "gpt-4o": { "input": 2.50, "output": 10.00 },
-    "gpt-4o-mini": { "input": 0.15, "output": 0.60 },
-    "o3-mini": { "input": 1.10, "output": 4.40 },
-    "o1": { "input": 15.00, "output": 60.00 }
+    "gpt-6.3-astra": {
+      "input": 8,
+      "cachedInput": 0.4,
+      "output": 40
+    },
+    "gpt-6.2-sol": {
+      "input": 2,
+      "cachedInput": 0.1,
+      "output": 10
+    },
+    "gpt-6.2-astra": {
+      "input": 8,
+      "cachedInput": 0.4,
+      "output": 40
+    },
+    "gpt-6.1-sol": {
+      "input": 2,
+      "cachedInput": 0.1,
+      "output": 10
+    },
+    "gpt-6.1-terra": {
+      "input": 1,
+      "cachedInput": 0.05,
+      "output": 5
+    },
+    "gpt-6-sol": {
+      "input": 2,
+      "cachedInput": 0.2,
+      "output": 10
+    },
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cachedInput": 0.01,
+      "output": 0.5
+    },
+    "gpt-6-astra": {
+      "input": 10,
+      "cachedInput": 1,
+      "output": 50
+    },
+    "gpt-5.6-sol": {
+      "input": 4,
+      "cachedInput": 0.4,
+      "output": 20
+    },
+    "gpt-5.6-terra": {
+      "input": 2,
+      "cachedInput": 0.2,
+      "output": 12
+    },
+    "gpt-5.6-luna": {
+      "input": 0.2,
+      "cachedInput": 0.02,
+      "output": 1.2
+    },
+    "gpt-5.5": {
+      "input": 5,
+      "cachedInput": 0.5,
+      "output": 30
+    },
+    "gpt-5.4": {
+      "input": 2.5,
+      "cachedInput": 0.25,
+      "output": 15
+    },
+    "gpt-5.4-mini": {
+      "input": 0.75,
+      "cachedInput": 0.075,
+      "output": 4.5
+    },
+    "gpt-5.3-codex": {
+      "input": 1.75,
+      "cachedInput": 0.175,
+      "output": 14
+    },
+    "gpt-5.2": {
+      "input": 1.75,
+      "cachedInput": 0.175,
+      "output": 14
+    },
+    "gpt-5.2-codex": {
+      "input": 1.75,
+      "cachedInput": 0.175,
+      "output": 14
+    },
+    "gpt-5.1": {
+      "input": 1.25,
+      "cachedInput": 0.125,
+      "output": 10
+    },
+    "gpt-5.1-codex": {
+      "input": 1.25,
+      "cachedInput": 0.125,
+      "output": 10
+    },
+    "gpt-5": {
+      "input": 1.25,
+      "cachedInput": 0.125,
+      "output": 10
+    },
+    "gpt-5-mini": {
+      "input": 0.25,
+      "cachedInput": 0.025,
+      "output": 2
+    },
+    "gpt-4.1": {
+      "input": 2,
+      "cachedInput": 0.5,
+      "output": 8
+    },
+    "gpt-4.1-mini": {
+      "input": 0.4,
+      "cachedInput": 0.1,
+      "output": 1.6
+    },
+    "gpt-4.1-nano": {
+      "input": 0.1,
+      "cachedInput": 0.025,
+      "output": 0.4
+    },
+    "gpt-4o": {
+      "input": 2.5,
+      "cachedInput": 1.25,
+      "output": 10
+    },
+    "gpt-4o-mini": {
+      "input": 0.15,
+      "cachedInput": 0.075,
+      "output": 0.6
+    }
   },
   "modelConfigurations": {
+    "gpt-6.3-astra": {
+      "throughput_per_ptu": 750,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
+    "gpt-6.2-sol": {
+      "throughput_per_ptu": 2950,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
+    "gpt-6.2-astra": {
+      "throughput_per_ptu": 750,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
+    "gpt-6.1-sol": {
+      "throughput_per_ptu": 3000,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
+    "gpt-6.1-terra": {
+      "throughput_per_ptu": 5950,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
+    "gpt-6-sol": {
+      "throughput_per_ptu": 3000,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5
+        }
+      }
+    },
+    "gpt-6-luna": {
+      "throughput_per_ptu": 59400,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5
+        }
+      }
+    },
+    "gpt-6-astra": {
+      "throughput_per_ptu": 600,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
     "gpt-5.6-sol": {
       "throughput_per_ptu": 1200,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5
+        }
       }
     },
     "gpt-5.6-terra": {
       "throughput_per_ptu": 3000,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5
+        }
       }
     },
     "gpt-5.6-luna": {
       "throughput_per_ptu": 30000,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 15,
+          "increment": 5
+        }
       }
     },
     "gpt-5.5": {
       "throughput_per_ptu": 1200,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
       }
     },
     "gpt-5.4": {
       "throughput_per_ptu": 2400,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5.3-codex": {
-      "throughput_per_ptu": 3400,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5.2": {
-      "throughput_per_ptu": 3400,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5.2-codex": {
-      "throughput_per_ptu": 3400,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5.1": {
-      "throughput_per_ptu": 4750,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5.1-codex": {
-      "throughput_per_ptu": 4750,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5": {
-      "throughput_per_ptu": 4750,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "gpt-5-mini": {
-      "throughput_per_ptu": 23750,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
       }
     },
     "gpt-5.4-mini": {
       "throughput_per_ptu": 7900,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
+      }
+    },
+    "gpt-5.3-codex": {
+      "throughput_per_ptu": 3400,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
+      }
+    },
+    "gpt-5.2": {
+      "throughput_per_ptu": 3400,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
+      }
+    },
+    "gpt-5.2-codex": {
+      "throughput_per_ptu": 3400,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
+      }
+    },
+    "gpt-5.1": {
+      "throughput_per_ptu": 4750,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
+      }
+    },
+    "gpt-5.1-codex": {
+      "throughput_per_ptu": 4750,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
+      }
+    },
+    "gpt-5": {
+      "throughput_per_ptu": 4750,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
+      }
+    },
+    "gpt-5-mini": {
+      "throughput_per_ptu": 23750,
+      "deployments": {
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
       }
     },
     "gpt-4.1": {
       "throughput_per_ptu": 3000,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
       }
     },
     "gpt-4.1-mini": {
       "throughput_per_ptu": 14900,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
       }
     },
     "gpt-4.1-nano": {
       "throughput_per_ptu": 59400,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
-      }
-    },
-    "o3": {
-      "throughput_per_ptu": 3000,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
-      }
-    },
-    "o4-mini": {
-      "throughput_per_ptu": 5400,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
       }
     },
     "gpt-4o": {
       "throughput_per_ptu": 2500,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 50, "increment": 50 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 50,
+          "increment": 50
+        }
       }
     },
     "gpt-4o-mini": {
       "throughput_per_ptu": 37000,
       "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
-      }
-    },
-    "o3-mini": {
-      "throughput_per_ptu": 2500,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
-      }
-    },
-    "o1": {
-      "throughput_per_ptu": 230,
-      "deployments": {
-        "global": { "min_ptu": 15, "increment": 5 },
-        "dataZone": { "min_ptu": 15, "increment": 5 },
-        "regional": { "min_ptu": 25, "increment": 25 }
+        "global": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "dataZone": {
+          "min_ptu": 15,
+          "increment": 5
+        },
+        "regional": {
+          "min_ptu": 25,
+          "increment": 25
+        }
       }
     }
   }

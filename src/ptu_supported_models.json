@@ -1,236 +1,151 @@
 {
   "ptu_supported_models": {
+    "gpt-6.3-astra": {
+      "name": "GPT-6.3 Astra",
+      "description": "GPT-6.3 Astra reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 750
+    },
+    "gpt-6.2-sol": {
+      "name": "GPT-6.2 Sol",
+      "description": "GPT-6.2 Sol reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 2950
+    },
+    "gpt-6.2-astra": {
+      "name": "GPT-6.2 Astra",
+      "description": "GPT-6.2 Astra reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 750
+    },
+    "gpt-6.1-sol": {
+      "name": "GPT-6.1 Sol",
+      "description": "GPT-6.1 Sol reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 3000
+    },
+    "gpt-6.1-terra": {
+      "name": "GPT-6.1 Terra",
+      "description": "GPT-6.1 Terra reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 5950
+    },
+    "gpt-6-sol": {
+      "name": "GPT-6 Sol",
+      "description": "GPT-6 Sol reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 3000
+    },
+    "gpt-6-luna": {
+      "name": "GPT-6 Luna",
+      "description": "GPT-6 Luna reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 59400
+    },
+    "gpt-6-astra": {
+      "name": "GPT-6 Astra",
+      "description": "GPT-6 Astra reasoning model",
+      "ptu_support": true,
+      "min_ptu": 15,
+      "throughput_per_ptu": 600
+    },
     "gpt-5.6-sol": {
       "name": "GPT-5.6 Sol",
       "description": "GPT-5.6 reasoning model with text and image processing",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 1200,
-      "regions": []
+      "throughput_per_ptu": 1200
     },
     "gpt-5.6-terra": {
       "name": "GPT-5.6 Terra",
       "description": "GPT-5.6 reasoning model with text and image processing",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 3000,
-      "regions": []
+      "throughput_per_ptu": 3000
     },
     "gpt-5.6-luna": {
       "name": "GPT-5.6 Luna",
       "description": "GPT-5.6 reasoning model with text and image processing",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 30000,
-      "regions": []
+      "throughput_per_ptu": 30000
     },
     "gpt-5.5": {
       "name": "GPT-5.5",
       "description": "Most advanced GPT-5 series model with frontier reasoning capabilities",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 1200,
-      "regions": [
-        "eastus2",
-        "southcentralus",
-        "swedencentral"
-      ]
+      "throughput_per_ptu": 1200
     },
     "gpt-5.4": {
       "name": "GPT-5.4",
       "description": "Latest GPT-5 series model with top-tier capabilities",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 2400,
-      "regions": [
-        "eastus2",
-        "polandcentral",
-        "southcentralus",
-        "swedencentral"
-      ]
+      "throughput_per_ptu": 2400
     },
     "gpt-5.4-mini": {
       "name": "GPT-5.4 Mini",
       "description": "Compact, cost-efficient GPT-5.4 for low-latency production workloads",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 7900,
-      "regions": [
-        "eastus2",
-        "polandcentral",
-        "southcentralus",
-        "swedencentral"
-      ]
+      "throughput_per_ptu": 7900
     },
     "gpt-5.3-codex": {
       "name": "GPT-5.3 Codex",
       "description": "Code-optimized GPT-5.3 for software engineering tasks",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 3400,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral"
-      ]
+      "throughput_per_ptu": 3400
     },
     "gpt-5.2": {
       "name": "GPT-5.2",
       "description": "Advanced GPT-5 iteration with enhanced agentic capabilities",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 3400,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral",
-        "westeurope",
-        "uksouth",
-        "francecentral",
-        "germanywestcentral",
-        "australiaeast",
-        "japaneast",
-        "koreacentral"
-      ]
+      "throughput_per_ptu": 3400
     },
     "gpt-5.2-codex": {
       "name": "GPT-5.2 Codex",
       "description": "Code-optimized GPT-5.2 for software engineering tasks",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 3400,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral"
-      ]
+      "throughput_per_ptu": 3400
     },
     "gpt-5.1": {
       "name": "GPT-5.1",
       "description": "Enhanced GPT-5 with improved reasoning and problem-solving",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 4750,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral",
-        "westeurope",
-        "uksouth",
-        "francecentral",
-        "australiaeast",
-        "japaneast",
-        "koreacentral"
-      ]
+      "throughput_per_ptu": 4750
     },
     "gpt-5.1-codex": {
       "name": "GPT-5.1 Codex",
       "description": "Code-optimized GPT-5.1 for software engineering tasks",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 4750,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral"
-      ]
+      "throughput_per_ptu": 4750
     },
     "gpt-5": {
       "name": "GPT-5",
       "description": "GPT-5 base model with advanced capabilities",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 4750,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral",
-        "westeurope",
-        "uksouth",
-        "francecentral",
-        "germanywestcentral",
-        "australiaeast",
-        "japaneast",
-        "koreacentral",
-        "canadacentral",
-        "brazilsouth",
-        "uaenorth",
-        "southafricanorth",
-        "southindia",
-        "southeastasia",
-        "eastasia"
-      ]
+      "throughput_per_ptu": 4750
     },
     "gpt-5-mini": {
       "name": "GPT-5 Mini",
       "description": "Compact GPT-5 for cost-efficient high-throughput applications",
       "ptu_support": true,
       "min_ptu": 15,
-      "throughput_per_ptu": 23750,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral",
-        "westeurope",
-        "uksouth",
-        "francecentral",
-        "germanywestcentral",
-        "australiaeast",
-        "japaneast",
-        "koreacentral",
-        "canadacentral",
-        "brazilsouth",
-        "uaenorth",
-        "southafricanorth",
-        "southindia",
-        "southeastasia",
-        "eastasia"
-      ]
-    },
-    "o3": {
-      "name": "o3",
-      "description": "Advanced reasoning model with enhanced problem-solving",
-      "ptu_support": true,
-      "min_ptu": 15,
-      "throughput_per_ptu": 3000,
-      "regions": [
-        "eastus",
-        "eastus2",
-        "westus",
-        "westus3",
-        "northcentralus",
-        "southcentralus",
-        "swedencentral",
-        "westeurope"
-      ]
+      "throughput_per_ptu": 23750
     }
   },
   "non_ptu_models": {

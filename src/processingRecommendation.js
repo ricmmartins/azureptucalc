@@ -1,6 +1,6 @@
 export const PROCESSING_ASSUMPTION = 'Priority share applies equally to input and output token volumes, not request counts. Standard and Priority traffic use the same input/output mix.';
 export const PRIORITY_CAVEAT = 'Priority has model-specific latency targets and eligibility conditions, not a guarantee for every request. Ramp limits, peak demand or long context can cause Standard processing and billing. Validate latency with a representative workload.';
-export const SPILLOVER_ASSUMPTION = 'Spillover extrapolates P99 overflow across the entered monthly minutes using the resolved input/output mix. It is a planning approximation, not measured monthly overflow or proof that routing is configured.';
+export const SPILLOVER_ASSUMPTION = 'Spillover extrapolates P99 overflow across the entered monthly minutes using the resolved input/output mix, capped at the total monthly traffic. It is a planning approximation, not measured monthly overflow or proof that routing is configured.';
 
 export function getPaygoLabel(priorityShare) {
   return priorityShare === 0

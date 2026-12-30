@@ -24,7 +24,7 @@ describe.each(models)('%s provisioned throughput', (model, throughput) => {
     for (const [deployment, minPTU, increment] of [
       ['global', 15, 5],
       ['dataZone', 15, 5],
-      ['regional', 50, 50],
+      ['regional', 15, 5],
     ]) {
       const constraints = { min_ptu: minPTU, increment };
       expect(enhancedConfig.models[model].deployments[deployment]).toMatchObject(constraints);
