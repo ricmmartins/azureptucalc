@@ -19,7 +19,7 @@ All notable changes to the Microsoft Foundry PTU Calculator are documented in th
 ### Changed
 - **New interface.** Results sit next to the inputs and stay in view, with a bar at the bottom on phones. Every option is ranked by monthly cost, and a break-even chart shows where a 1-year PTU starts to pay off. Traffic comes from one of three sources (Log Analytics, no Log Analytics, monthly tokens). Spillover, Priority, and custom pricing are collapsible.
 - The Optimization tab is now its own page, available before any traffic is entered. The Advanced tab became the Reference page, which also lists the capacity of every model.
-- The "Do I Need PTU?" wizard no longer opens by itself on the first visit. It is in the header, next to the Quick Tour.
+- The "Do I Need PTU?" wizard no longer opens by itself on the first visit. It is in the header, next to the Quick Tour, and has the same look as the calculator.
 - Default model is now GPT-6 Sol. It was GPT-4o Mini, which had already been removed from the selector and showed as "UNKNOWN MODEL".
 - When P99 TPM is entered, PTUs are sized for the higher of average and P99, the same rule as `RecommendedPTU` in the KQL query. Without an explicit base, spillover reserves for the average.
 - Estimated spillover overflow is capped at the total monthly traffic.
