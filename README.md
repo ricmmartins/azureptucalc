@@ -25,7 +25,7 @@
 
 ### Models & Usage
 - **27 current PTU-supported models** — GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna, GPT-6 Astra, GPT-5.6 Sol, GPT-5.6 Terra, GPT-5.6 Luna, GPT-5.5, GPT-5.4, GPT-5.4 Mini, GPT-5.3 Codex, GPT-5.2, GPT-5.2 Codex, GPT-5.1, GPT-5.1 Codex, GPT-5, GPT-5 Mini, Llama 3.3 70B, and five Fireworks models (Kimi K3, Kimi K3.1 Pro, GLM-5.3, GLM-5.3 Flash, DeepSeek V4.1 Flash)
-- **Two input methods** — KQL/TPM data from Azure Log Analytics (Method A) or direct monthly token counts (Method B)
+- **Three traffic sources** — KQL/TPM data from Azure Log Analytics, a guided estimate when you have no Log Analytics, or monthly token counts
 - **Prompt Cache Hit Rate** — factor in Azure's prompt caching to reduce effective input tokens for more accurate PTU sizing
 - **Provisioned availability check** — warns when Microsoft doesn't list the model for the selected region and deployment type, and shows where it is listed
 - **Spillover strategy** — reserve base PTUs for average usage, let burst traffic spill over to PAYGO
@@ -34,9 +34,9 @@
 - **Latency-aware recommendations** — compare actual costs across selected PAYGO, PTU terms, and available spillover; qualify the lowest-cost option for latency instead of applying utilization thresholds
 - **Break-even analysis** — shows when PTU becomes cost-effective vs PAYGO
 - **Burst pattern detection** — identifies usage spikes and sizing implications
-- **Interactive cost comparison chart** with all tiers visualized
+- **Ranked options and charts** — every option as a bar, cheapest first, plus a break-even chart that shows the traffic level where a 1-year PTU starts to pay off
 
-### Optimization & Throttling Prevention (NEW)
+### Optimization & Throttling Prevention
 - **429 Risk Score** — real-time throttling risk gauge (0-100) with prioritized mitigation checklist
 - **max_tokens Optimizer** — concurrency impact analysis showing how tightening max_tokens increases effective capacity
 - **Leaky Bucket Simulation** — interactive visualization of Azure's rate-limiting algorithm with burst testing
@@ -45,11 +45,13 @@
 - **Right-Size Wizard** — 4-step guided wizard for workload analysis, model selection, PTU sizing, and applying recommendations
 
 ### User Experience
-- **"Do I Need PTU?" Qualification Wizard** — guided 60-second assessment for new users to determine if PTU is relevant before diving into the calculator
-- **Guided Quick Tour** — 8-step interactive walkthrough with sample data (now includes Optimization tab)
-- **Tabbed results** — Cost Analysis, Usage Patterns, Optimization, and Advanced tabs
-- **Sticky executive summary** — recommendation, savings, PTUs, and utilization always visible
-- **Export** — download analysis as CSV or copy results as JSON
+- **"Do I Need PTU?" Qualification Wizard** — 60-second assessment, opened from the header, to find out if PTU is relevant to you
+- **Guided Quick Tour** — 8-step interactive walkthrough with sample data
+- **Three pages** — Calculator, Optimization, and Reference (official rates, price sources, guidelines, and model capacity)
+- **Results next to the inputs** — recommendation, cost, PTUs, utilization, and savings stay in view; on phones a bar at the bottom shows the current answer
+- **Result details** — Cost Analysis, Next Steps, Usage Patterns, and Charts tabs
+- **Light and dark themes** — follows your system until you choose, plus accessibility options
+- **Export** — download the analysis as CSV or JSON, or copy the full results
 - **Built-in KQL query** — ready-to-use Log Analytics query for gathering usage data
 
 ---
@@ -134,7 +136,7 @@ AzureMetrics
 | project AvgInputTPM, AvgOutputTPM, AvgTPM, P99TPM, MaxTPM, AvgPTU, P99PTU, MaxPTU, RecommendedPTU
 ```
 
-> **Note:** This is the query for GPT-6 Sol (output weight 5, 3,000 input TPM/PTU). Pick your model in Step 1 of the calculator to get the same query with its values. `AvgTPM`, `P99TPM` and `MaxTPM` already include the output weight.
+> **Note:** This is the query for GPT-6 Sol (output weight 5, 3,000 input TPM/PTU). Pick your model in the calculator to get the same query with its values. `AvgTPM`, `P99TPM` and `MaxTPM` already include the output weight.
 
 ---
 
@@ -187,7 +189,7 @@ azureptucalc/
 │   ├── components/
 │   │   ├── ui/                   # Shadcn/UI components
 │   │   ├── QualificationWizard.jsx # "Do I Need PTU?" guided assessment
-│   │   ├── EnhancedResults.jsx   # Executive summary & cost breakdown
+│   │   ├── calculator/           # Page sections: header, inputs, results, optimization, reference
 │   │   ├── GuidedTour.jsx        # Interactive quick tour
 │   │   ├── MaxTokensOptimizer.jsx    # max_tokens request-rate optimizer
 │   │   ├── LeakyBucketVisualization.jsx  # Interactive leaky bucket simulation
@@ -275,7 +277,7 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 The calculator fetches live rates from the Azure Retail Prices API. Fallback data is regularly updated against official documentation. Always verify with the [Azure pricing page](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/) before making purchasing decisions.
 
 **Can I use this without KQL data?**
-Yes! Use Method B (token counts) to enter your monthly input/output token consumption directly, or use Method A with estimated TPM values.
+Yes! Choose **Monthly tokens** to enter your monthly input/output token consumption, or **No Log Analytics** for help estimating TPM.
 
 **What deployment types are supported?**
 Global (multi-region, lowest cost), Data Zone (US, EU, or APAC data residency), and Regional (single-region, lowest latency). Each has different PTU pricing.
@@ -308,7 +310,7 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 ## Acknowledgements
 
 - Azure OpenAI Service team for official pricing data
-- Ahmed Geedi for the PTU sizing & throttling prevention best practices document that inspired the Optimization tab
+- Ahmed Geedi for the PTU sizing & throttling prevention best practices document that inspired the Optimization page
 - All contributors and testers
 - The Azure community
 

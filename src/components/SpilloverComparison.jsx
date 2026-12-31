@@ -38,7 +38,7 @@ const links = [
 ];
 
 const ArchitectureNode = ({ tone, children }) => (
-  <div className={`min-w-[118px] rounded-lg border px-3 py-2 text-center text-sm font-medium shadow-sm ${tone}`}>
+  <div className={`min-w-[118px] rounded-lg border px-3 py-2 text-center text-sm font-medium ${tone}`}>
     {children}
   </div>
 );
@@ -105,15 +105,15 @@ const PatternThreeDiagram = () => (
       <InlineArrow />
       <ArchitectureNode tone={nodeStyles.primary}>APIM Gateway</ArchitectureNode>
     </div>
-    <div className="grid gap-3 md:grid-cols-2">
-      <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50 p-3">
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50 p-3">
         <Badge variant="outline" className="border-emerald-300 bg-emerald-100 text-emerald-700">
           priority
         </Badge>
         <InlineArrow />
         <ArchitectureNode tone={nodeStyles.success}>PTU</ArchitectureNode>
       </div>
-      <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-amber-300 bg-amber-50 p-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-dashed border-amber-300 bg-amber-50 p-3">
         <Badge variant="outline" className="border-amber-300 bg-amber-100 text-amber-700">
           fallback
         </Badge>
@@ -275,8 +275,8 @@ export const SpilloverComparison = ({
                 key={option.id}
                 className={`h-full border transition-all ${
                   isRecommended
-                    ? 'border-green-500 shadow-lg shadow-green-100'
-                    : 'border-slate-200 shadow-sm'
+                    ? 'border-green-500 border-2'
+                    : 'border-slate-200'
                 }`}
               >
                 <CardHeader className="space-y-4">

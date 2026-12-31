@@ -215,7 +215,7 @@ export function RetryCalculator() {
       parts.push('429', `wait ${formatDelay(step.delayMs)}`, `Retry ${step.attemptNumber}`);
     });
 
-    parts.push('✅ Success');
+    parts.push('Success');
     return parts.join(' → ');
   }, [retryTimeline]);
 
@@ -234,8 +234,8 @@ export function RetryCalculator() {
 
   return (
     <div className="space-y-6">
-      <Card className="overflow-hidden border-slate-200 shadow-sm">
-        <CardHeader className="border-b bg-gradient-to-r from-slate-50 to-emerald-50">
+      <Card className="overflow-hidden border-slate-200">
+        <CardHeader className="border-b">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
@@ -333,28 +333,28 @@ export function RetryCalculator() {
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-2xl bg-slate-950 p-5 text-slate-50">
+            <div className="rounded-xl bg-panel p-5 text-white">
               <div className="mb-4 flex items-center gap-2">
                 <Timer className="h-5 w-5 text-emerald-400" />
                 <p className="font-semibold">Burst impact summary</p>
               </div>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-white/85">
                 With retry logic, effective throughput drops from{' '}
                 <span className="font-semibold text-white">{peakRps.toFixed(1)}</span> to{' '}
                 <span className="font-semibold text-emerald-400">{effectiveThroughput.toFixed(1)}</span> RPS during
                 burst
               </p>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-white/5 p-3">
-                  <p className="text-xs uppercase tracking-wide text-slate-400">Avg retry delay</p>
+                <div className="rounded-lg bg-black/20 p-3">
+                  <p className="text-xs uppercase tracking-wide text-white/85">Avg retry delay</p>
                   <p className="mt-1 text-lg font-semibold">{averageRetryDelaySeconds.toFixed(2)}s</p>
                 </div>
-                <div className="rounded-xl bg-white/5 p-3">
-                  <p className="text-xs uppercase tracking-wide text-slate-400">Recovery throughput</p>
+                <div className="rounded-lg bg-black/20 p-3">
+                  <p className="text-xs uppercase tracking-wide text-white/85">Recovery throughput</p>
                   <p className="mt-1 text-lg font-semibold">{effectiveThroughput.toFixed(1)} RPS</p>
                 </div>
-                <div className="rounded-xl bg-white/5 p-3">
-                  <p className="text-xs uppercase tracking-wide text-slate-400">Jitter mode</p>
+                <div className="rounded-lg bg-black/20 p-3">
+                  <p className="text-xs uppercase tracking-wide text-white/85">Jitter mode</p>
                   <p className="mt-1 text-lg font-semibold">{selectedJitterLabel.split(' ')[0]}</p>
                 </div>
               </div>

@@ -401,7 +401,7 @@ export const MaxTokensOptimizer = ({
               </Select>
               <p className="text-xs text-muted-foreground">
                 {modelLocked
-                  ? 'Model throughput is being supplied by the parent component.'
+                  ? 'Taken from the model selected in the calculator.'
                   : 'Standalone mode uses the dropdown values above for throughput_per_ptu.'}
               </p>
             </div>

@@ -26,6 +26,11 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
     }));
     await page.goto(baseURL);
     await page.getByText('Get Your Token Data', { exact: false }).first().click();
+    // One traffic source shows at a time, and spillover, Priority and custom pricing start collapsed
+    const chooseTraffic = name => page.getByRole('button', { name, exact: true }).click();
+    for (const name of ['Spillover', 'Priority processing and latency', 'Custom pricing']) {
+      await page.locator('summary').filter({ hasText: name }).first().click();
+    }
     const chooseModel = async name => {
       await page.locator('#kql-model').click();
       // Keyboard: the list is taller than the viewport and scrolls under the pointer
@@ -62,6 +67,7 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
       await page.locator('#p99TPM').fill('0');
       await page.locator('#avgTPM').fill('0');
 
+      await chooseTraffic('Monthly tokens');
       // Half of the input cached at 10% of the price: 1M x $2 x 0.55 + 1M x $10
       await page.locator('#inputTokensMonthly').fill('1000000');
       await page.locator('#outputTokensMonthly').fill('1000000');
@@ -125,7 +131,9 @@ test('Priority processing browser regression', { timeout: 180000 }, async (t) =>
     });
 
     await t.test('spillover uses its own selected share without changing PAYGO', async () => {
+      await chooseTraffic('Log Analytics');
       await page.locator('.usage-inputs-section input').nth(1).fill('100000');
+      await chooseTraffic('Monthly tokens');
       await page.locator('#basePTUs').fill('15');
       await expect(page.getByTestId('spillover-cost')).toBeVisible();
       const before = JSON.parse(await downloadText('Export as JSON'));

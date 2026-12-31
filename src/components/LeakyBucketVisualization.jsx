@@ -361,12 +361,12 @@ export function LeakyBucketVisualization({
               <AreaChart data={history} margin={{ top: 24, right: 24, left: 0, bottom: 12 }}>
                 <defs>
                   <linearGradient id="healthyFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#22c55e" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#22c55e" stopOpacity={0.08} />
+                    <stop offset="0%" stopColor="rgb(var(--good-500))" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="rgb(var(--good-500))" stopOpacity={0.08} />
                   </linearGradient>
                   <linearGradient id="overflowFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ef4444" stopOpacity={0.55} />
-                    <stop offset="100%" stopColor="#ef4444" stopOpacity={0.12} />
+                    <stop offset="0%" stopColor="rgb(var(--bad-500))" stopOpacity={0.55} />
+                    <stop offset="100%" stopColor="rgb(var(--bad-500))" stopOpacity={0.12} />
                   </linearGradient>
                 </defs>
 
@@ -385,13 +385,13 @@ export function LeakyBucketVisualization({
                 />
                 <ReferenceLine
                   y={100}
-                  stroke="#dc2626"
+                  stroke="rgb(var(--bad-500))"
                   strokeDasharray="6 6"
                   ifOverflow="extendDomain"
                   label={{
                     value: '429 signal until capacity is available',
                     position: 'insideTopLeft',
-                    fill: '#b91c1c',
+                    fill: 'rgb(var(--bad-600))',
                     fontSize: 12
                   }}
                 />
@@ -399,7 +399,7 @@ export function LeakyBucketVisualization({
                   type="linear"
                   dataKey="healthyPercent"
                   stackId="utilization"
-                  stroke="#16a34a"
+                  stroke="rgb(var(--good-500))"
                   fill="url(#healthyFill)"
                   strokeWidth={2}
                   isAnimationActive
@@ -409,7 +409,7 @@ export function LeakyBucketVisualization({
                   type="linear"
                   dataKey="overflowPercent"
                   stackId="utilization"
-                  stroke="#dc2626"
+                  stroke="rgb(var(--bad-500))"
                   fill="url(#overflowFill)"
                   strokeWidth={2}
                   isAnimationActive
@@ -418,7 +418,7 @@ export function LeakyBucketVisualization({
               </AreaChart>
             </ResponsiveContainer>
 
-            <div className="pointer-events-none absolute inset-0">
+            <div className="pointer-events-none absolute inset-0 hidden sm:block">
               <svg viewBox="0 0 100 100" className="h-full w-full">
                 <defs>
                   <marker
@@ -429,31 +429,34 @@ export function LeakyBucketVisualization({
                     refY="4"
                     orient="auto"
                   >
-                    <path d="M0,0 L8,4 L0,8 z" fill="#2563eb" />
+                    <path d="M0,0 L8,4 L0,8 z" fill="rgb(var(--accent-500))" />
                   </marker>
                 </defs>
 
                 <path
                   d="M58 20 C68 16, 79 16, 88 26"
                   fill="none"
-                  stroke="#2563eb"
+                  stroke="rgb(var(--accent-500))"
                   strokeWidth="1.2"
                   markerEnd="url(#requestArrow)"
                 />
-                <text x="40" y="18" fill="#1d4ed8" fontSize="3.4" fontWeight="600">
+                <text x="40" y="14" fill="rgb(var(--accent-600))" fontSize="3.4" fontWeight="600">
                   Each request increases utilization
                 </text>
 
-                <path d="M77 58 L87 71" fill="none" stroke="#16a34a" strokeWidth="1.4" />
-                <polygon points="77,58 80,63 74,63" fill="#16a34a" />
-                <polygon points="82,64 85,69 79,69" fill="#16a34a" />
-                <polygon points="87,70 90,75 84,75" fill="#16a34a" />
-                <text x="56" y="82" fill="#15803d" fontSize="3.4" fontWeight="600">
+                <path d="M77 58 L87 71" fill="none" stroke="rgb(var(--good-500))" strokeWidth="1.4" />
+                <polygon points="77,58 80,63 74,63" fill="rgb(var(--good-500))" />
+                <polygon points="82,64 85,69 79,69" fill="rgb(var(--good-500))" />
+                <polygon points="87,70 90,75 84,75" fill="rgb(var(--good-500))" />
+                <text x="56" y="82" fill="rgb(var(--good-600))" fontSize="3.4" fontWeight="600">
                   Continuous drain / refill
                 </text>
               </svg>
             </div>
           </div>
+          <p className="text-sm text-muted-foreground sm:hidden">
+            Each request increases utilization. The bucket drains and refills continuously.
+          </p>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border p-4">

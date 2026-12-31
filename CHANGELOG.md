@@ -12,10 +12,14 @@ All notable changes to the Microsoft Foundry PTU Calculator are documented in th
 - GPT-6 cached-input weight in PTU sizing: a cached token consumes 0.1 of an input token on GPT-6 and 0.05 from GPT-6.1 on. Up to GPT-5.6 it still consumes nothing.
 - Priority prices for `gpt-6-sol` (Global $4/$20, US Data Zone $4.40/$22), and North Europe for GPT-5.5, GPT-5.4, and GPT-5.4 Mini.
 - Provisioned availability per region, model, and deployment type, with a warning when the selected combination isn't listed on Microsoft Learn. It replaces a hand-written region map that disagreed with the official tables.
+- Dark theme. It follows the system until you choose.
 - Scheduled retirement date next to the model selector, when Microsoft publishes one.
 - `src/modelCatalog.test.js`, which compares every catalog with the official sizing table.
 
 ### Changed
+- **New interface.** Results sit next to the inputs and stay in view, with a bar at the bottom on phones. Every option is ranked by monthly cost, and a break-even chart shows where a 1-year PTU starts to pay off. Traffic comes from one of three sources (Log Analytics, no Log Analytics, monthly tokens). Spillover, Priority, and custom pricing are collapsible.
+- The Optimization tab is now its own page, available before any traffic is entered. The Advanced tab became the Reference page, which also lists the capacity of every model.
+- The "Do I Need PTU?" wizard no longer opens by itself on the first visit. It is in the header, next to the Quick Tour, and has the same look as the calculator.
 - Default model is now GPT-6 Sol. It was GPT-4o Mini, which had already been removed from the selector and showed as "UNKNOWN MODEL".
 - When P99 TPM is entered, PTUs are sized for the higher of average and P99, the same rule as `RecommendedPTU` in the KQL query. Without an explicit base, spillover reserves for the average.
 - Estimated spillover overflow is capped at the total monthly traffic.
